@@ -105,13 +105,22 @@
     return attempt(0).catch(function () { return 'gave_up'; });
   }
 
+  function sameOrigin(url) {
+    try {
+      return new URL(url, self.location.origin).origin === self.location.origin;
+    } catch (e) {
+      return false;
+    }
+  }
+
   function openTarget(target) {
     return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (clients) {
       for (var i = 0; i < clients.length; i++) {
         var client = clients[i];
-        if (client.url.indexOf(self.location.origin) === 0 && 'focus' in client) {
+        if (sameOrigin(client.url) && 'focus' in client) {
           var moved = Promise.resolve();
-          if (client.url !== target && 'navigate' in client) {
+          // Only move the open window to a target on our own origin.
+          if (client.url !== target && sameOrigin(target) && 'navigate' in client) {
             moved = Promise.resolve().then(function () { return client.navigate(target); }).catch(function () { /* tolerated */ });
           }
           return moved.then(function () { return client.focus(); });

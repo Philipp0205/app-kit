@@ -11,7 +11,7 @@ Minor and additive: reusable pieces from free-now, plus the pull-to-refresh hold
 - Docs: `docs/native-feel.md` and `README.md` (`minMs`). A string tab icon is set as text, so an inline SVG markup string shows as text. Pass inline SVG icons as DOM nodes. `AppKit.tabbar` is unchanged.
 - Tests: hold, `minMs` and CSS tests in `tests/native.test.mjs`. The pull-to-refresh tests that expected an instant hide now run the hold timer first.
 
-### Free-now extraction, run A (paste image, swipe dismiss, chat links, Playwright helpers)
+### Free-now extraction: paste image, swipe dismiss, chat links, Playwright helpers
 
 - `frontend/ak-clipboard.js` (new): `AppKit.clipboardImage(data)` (first image from `files`, then file `items`, else null) and `AppKit.onPasteImage(target, handler, { accept? })` (cancels only an image paste, returns a detach function). Docs: `docs/gestures.md`.
 - `frontend/ak-swipe-dismiss.js` and `.css` (new): `AppKit.swipeDismiss(row, { onDismiss, content, button, threshold, max, remove, focusFallback, onError })` returns `{ dismiss, destroy }`. Touch and pen swipe left, X button for keyboard. Two fixes over the free-now version: after a keyboard dismiss focus goes to the next row's X, else the previous, else `focusFallback` (free-now focused the first X on the page), and a failed `onDismiss` puts the row back and calls `onError` (free-now left it invisible). Reduced motion calls `onDismiss` at once.
@@ -20,7 +20,7 @@ Minor and additive: reusable pieces from free-now, plus the pull-to-refresh hold
 - `demo/gestures/index.html` (new, linked from `demo/index.html`); `demo/chat/index.html` has a "links" toggle.
 - Tests: `tests/clipboard.test.mjs`, `tests/swipe-dismiss.test.mjs`, `tests/chat-links.test.mjs`, `tests/playwright-helpers.test.mjs`, and links cases in `tests/chat.test.mjs`.
 
-### Free-now extraction, run B (keyboard, update check, theme choice)
+### Free-now extraction: keyboard, update check, theme choice
 
 - `frontend/ak-keyboard.js` and `.css` (new): `AppKit.keyboard.start({ tabbar, hideTabbar, reveal })` returns `{ stop, refresh }`. Sets `--ak-kb-offset`, `--ak-vv-height`, `--ak-vv-top` and `html.ak-kb-open`, hides `.ak-tabbar` while the keyboard covers it (class `ak-kb-hide-tabbar`), scrolls a covered focused field into view after 400 ms. Pure rules `offset`, `isOpen`, `overlapsTabbar`, and `isOpenNow()`. Free-now's sheet docking and special cases are left out. Docs: `docs/keyboard.md`.
 - `frontend/ak-sw-register.js`: opt-in `AppKit.sw.autoReload({ canReload, checkEveryMs, waitMs, retryMs, onWaiting })` returning `{ checkNow, holdReload, retry, pending, stop }`, and `AppKit.sw.isTypingTarget(node)`. `register` and `applyUpdate` behave as before. Docs: `docs/service-worker.md`.
@@ -28,7 +28,7 @@ Minor and additive: reusable pieces from free-now, plus the pull-to-refresh hold
 - `demo/keyboard/index.html` and `demo/theme/index.html` (new, linked from `demo/index.html`); `demo/sw/` has an auto reload toggle and a "new version waiting" state.
 - Tests: `tests/keyboard.test.mjs`, `tests/theme.test.mjs`, and autoReload cases in `tests/sw-register.test.mjs` (the key list check now includes the two new functions).
 
-### Free-now extraction, run C (push worker, tray, server throttle and sender)
+### Free-now extraction: push worker, tray, server throttle and sender
 
 - `frontend/ak-sw-push.js` (new, worker file): `AppKitSW.push({ fallback, icon, badge, ackUrl, renotify })` adds the `push` and `notificationclick` listeners: JSON payload with fallback, delivered notifications with the same tag closed first, badge synced to the delivered count, ack POST with retries after 1 s, 3 s and 9 s (network error or 5xx, never 4xx, never rejects), click closes same-url notifications and focuses, navigates or opens a window. Adds only `self.AppKitSW.push`; `AppKitSW.setup` is unchanged.
 - `frontend/ak-tray.js` (new): `AppKit.tray.clean()` and `AppKit.tray.start()` close delivered notifications and clear the badge when the app comes to the front, only with granted permission, never asking.
@@ -37,7 +37,7 @@ Minor and additive: reusable pieces from free-now, plus the pull-to-refresh hold
 - Docs: new `docs/push.md`, `docs/service-worker.md` (push and tray section), `README.md`, `server/README.md`.
 - Tests: `tests/sw-push.test.mjs`, `tests/tray.test.mjs`, `tests/server/push-throttle.test.ts`, `tests/server/web-push.test.ts`. `tests/server/index.test.ts` now allows exactly `server/web-push.ts` to load `web-push` and no other file.
 
-### Free-now extraction, run D (image cache, photo shrinking, server image checks)
+### Free-now extraction: image cache, photo shrinking, server image checks
 
 - `frontend/ak-image-cache.js` (new): `AppKit.imageCache({ fetch, max })` returns `{ get, peek, forget, clear }`: blob URLs for token-protected images. One request per key, a missing image remembered as `null`, a network error forgets the key, least recently used entries evicted and revoked. Promises only (free-now used Preact signals).
 - `frontend/ak-photo.js` (new): `AppKit.photo.shrink(file, { maxEdge, maxBytes, types, messages })` returns a WebP or JPEG blob (white background, quality 0.82 down to 0.4, edge x0.75, 4 attempts, friendly errors with a HEIC message) and `AppKit.photo.fitEdge`.

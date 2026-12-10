@@ -29,7 +29,7 @@ The kit does not know your rules, so keep them in your handler: skip a chat that
 
     var ctl = AppKit.swipeDismiss(row, {
       onDismiss: function () { return api.dismiss(id); },   // required, may return a Promise
-      content: '.ak-swipe-content',  // the part that slides (default: the row itself)
+      content: '.ak-swipe-content',  // the part that slides (default: .ak-swipe-content inside the row, else the row)
       button: '.ak-swipe-x',         // the X button (selector or element)
       threshold: 40,                 // px to commit
       max: 72,                       // px the row follows the finger

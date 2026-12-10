@@ -75,7 +75,7 @@
 <script src="../../frontend/ak-clipboard.js"></script>
 <script src="../../frontend/ak-swipe-dismiss.js"></script>
 <script>
-  var status = document.getElementById('status');
+  var statusEl = document.getElementById('status');
   var fail = document.getElementById('fail');
   var list = document.getElementById('list');
 
@@ -107,7 +107,7 @@
           }, 200);
         });
       },
-      onError: function () { status.textContent = 'Could not dismiss "' + text + '". It is back.'; }
+      onError: function () { statusEl.textContent = 'Could not dismiss "' + text + '". It is back.'; }
     });
   });
 

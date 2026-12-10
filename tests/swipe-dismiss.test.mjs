@@ -286,3 +286,12 @@ test('swipeDismiss: destroy removes every listener', function () {
   t.env.runTimers();
   assert.equal(t.rows[0].calls, 0);
 });
+
+test('swipeDismiss: without opts.content only the inner .ak-swipe-content slides, not the row too', function () {
+  var t = setup();
+  t.attach(0);
+  var r = t.rows[0];
+  var rowHas = (' ' + r.row.className + ' ').indexOf(' ak-swipe-content ') >= 0;
+  assert.equal(rowHas, false, 'the row itself must not also be the sliding content (double shift)');
+  assert.ok((' ' + r.content.className + ' ').indexOf(' ak-swipe-content ') >= 0);
+});

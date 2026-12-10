@@ -3,7 +3,7 @@
 Shared frontend helpers for Hangry (free-now), Loan some (loaner), and Extrablatt.
 
 - Plain JS and CSS for PWA install prompts and theme-color, plus a service worker script, its page-side register helper, and a manifest script. No push yet. No build step, no runtime dependencies.
-- TypeScript server modules for the two TypeScript apps (`server/`): rate limiter, client key, time, HTTP, CSP, static files, health, graceful shutdown. `node:` built-ins only.
+- TypeScript server modules for the two TypeScript apps (`server/`): rate limiter, client key, time, HTTP, CSP, static files, health, graceful shutdown. `node:` built-ins only, except `web-push.ts` (loads the `web-push` package).
 - A TypeScript auth module for the two TypeScript apps (`server/auth.ts`, see "Auth module" below).
 - A chat module: `server/chat.ts` for the two TypeScript apps and `frontend/ak-chat.js` for the pane (see "Chat module" below).
 - Shared Playwright behaviour tests (planned).
@@ -129,7 +129,7 @@ Opt-in pieces that make an installed app behave more like a phone app: page tran
 
 ## Server modules (TS)
 
-`server/` holds the plumbing Hangry (free-now) and Loan some (loaner) both wrote by hand. It is TypeScript on `node:` built-ins only: no `package.json`, no dependencies, no build step (one exception: `web-push.ts` loads the `web-push` package, which an app that uses it adds to its own `package.json`). The apps keep their own route tables. The kit has no router and no request wrapper that swallows your routing.
+`server/` holds the plumbing Hangry (free-now) and Loan some (loaner) both wrote by hand. It is TypeScript on `node:` built-ins only: no `package.json`, no build step, and no dependencies except that `web-push.ts` loads the `web-push` package, which an app that uses it adds to its own `package.json`. The apps keep their own route tables. The kit has no router and no request wrapper that swallows your routing.
 
 | Module | One line |
 | --- | --- |

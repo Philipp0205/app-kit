@@ -4,7 +4,7 @@
  *
  *   var ctl = AppKit.swipeDismiss(row, {
  *     onDismiss: function () { return fetch(...); },  // required, may return a Promise
- *     content: '.ak-swipe-content',  // the part that slides (default: the row itself)
+ *     content: '.ak-swipe-content',  // the part that slides (default: .ak-swipe-content inside the row, else the row)
  *     button: '.ak-swipe-x',         // the row's X button (selector or element)
  *     threshold: 40,                 // px to commit
  *     max: 72,                       // px the row follows the finger
@@ -119,7 +119,10 @@
     var max = number(opts.max, 72);
     var removeRow = opts.remove !== false;
     var buttonSelector = typeof opts.button === 'string' ? opts.button : DEFAULT_BUTTON;
-    var content = resolve(row, opts.content) || row;
+    // Without opts.content, a .ak-swipe-content inside the row slides; else the row itself.
+    var content = opts.content === undefined
+      ? (row.querySelector('.ak-swipe-content') || row)
+      : (resolve(row, opts.content) || row);
     var button = resolve(row, opts.button === undefined ? DEFAULT_BUTTON : opts.button);
 
     addClass(row, 'ak-swipe-row');
