@@ -3,7 +3,7 @@
 Shared frontend helpers for Hangry (free-now), Loan some (loaner), and Extrablatt.
 
 - Plain JS and CSS for PWA install prompts and theme-color, plus a service worker script, its page-side register helper, and a manifest script. No push yet. No build step, no runtime dependencies.
-- TypeScript server modules for the two TypeScript apps (`server/`): rate limiter, client key, time, HTTP, CSP, static files, health, graceful shutdown. `node:` built-ins only.
+- TypeScript server modules for the two TypeScript apps (`server/`): rate limiter, client key, time, HTTP, CSP, static files, health, graceful shutdown. `node:` built-ins only, except `web-push.ts` (loads the `web-push` package).
 - A TypeScript auth module for the two TypeScript apps (`server/auth.ts`, see "Auth module" below).
 - A chat module: `server/chat.ts` for the two TypeScript apps and `frontend/ak-chat.js` for the pane (see "Chat module" below).
 - Shared Playwright behaviour tests (planned).
@@ -29,15 +29,24 @@ Apps pin a released git tag, not a branch tip.
 | `ak-nav.js` | `AppKit.nav.syncOverlayHistory`: Back closes the top overlay instead of leaving the app. |
 | `ak-whats-new.js` | `AppKit.whatsNew`: pure helpers for a "what's new" list (`validId`, `normalizeEntries`, `latestId`, `unseenEntries`, `formatEntryDate`, `newerSeen`). No DOM. The entry schema is in `docs/whats-new.md`. |
 | `ak-sw.js` | `AppKitSW.setup`: the service worker, loaded with `importScripts` from the app's own `sw.js`. A worker script, not a page script. Adds only `self.AppKitSW`. |
-| `ak-sw-register.js` | `AppKit.sw.register` and `AppKit.sw.applyUpdate`: registers the worker and reports a waiting update. |
+| `ak-sw-register.js` | `AppKit.sw.register` and `AppKit.sw.applyUpdate`: registers the worker and reports a waiting update. Opt-in `AppKit.sw.autoReload` (update check, safe reload, `holdReload`) and `AppKit.sw.isTypingTarget`. Guide: `docs/service-worker.md`. |
 | `ak-native.css` | Opt-in native feel under `html.ak-native`: touch feel, glass navbar and tab bar, large title, system font, pull to refresh indicator, page slide, skeleton classes. |
 | `ak-native.js` | `AppKit.largeTitle`, `AppKit.scroll.memory` and `.toTop`, `AppKit.pullToRefresh`. |
 | `ak-transition.js` | `AppKit.transition.go` (View Transitions with an instant fallback) and `.swipeBack` (edge swipe, installed apps only). |
 | `ak-view-transitions.css` | `@view-transition { navigation: auto; }` for multi-page apps. Link it on every page. |
 | `ak-swr.js` | `AppKit.swr` and `AppKit.swr.clear`: render the cached value at once, then the fresh one. |
 | `ak-chat.js`, `ak-chat.css` | `AppKit.chat.mount` (a chat pane with a send queue and retry) and `AppKit.chat.poll` (a visibility-aware poller). Guide: `docs/chat.md`. |
+| `ak-chat-links.js` | `AppKit.chatLinks.find` and `.render` (http/https links in text). `AppKit.chat.mount(el, { links: true })` uses it. Guide: `docs/chat.md`. |
+| `ak-clipboard.js` | `AppKit.clipboardImage(data)` and `AppKit.onPasteImage(target, handler, opts)`: take a pasted image. Guide: `docs/gestures.md`. |
+| `ak-swipe-dismiss.js`, `ak-swipe-dismiss.css` | `AppKit.swipeDismiss(row, { onDismiss, ... })`: swipe a row left to dismiss it, with an X button for keyboard and mouse. Guide: `docs/gestures.md`. |
+| `ak-keyboard.js`, `ak-keyboard.css` | `AppKit.keyboard.start` (soft keyboard: `--ak-kb-offset`, `--ak-vv-height`, `--ak-vv-top`, `html.ak-kb-open`, tab bar hiding, reveal the focused field) and the pure rules `offset`, `isOpen`, `overlapsTabbar`. Guide: `docs/keyboard.md`. |
+| `ak-theme.js` | `AppKit.theme` (`get`, `set`, `apply`, `control`, `configure`): a system / dark / light choice on `html[data-ak-scheme]`. Guide: `docs/theme.md`. |
+| `ak-sw-push.js` | `AppKitSW.push`: `push` and `notificationclick` handling for the app's `sw.js` (show, tag collapsing, badge, ack with retries). A worker script, adds only `self.AppKitSW.push`. Guide: `docs/push.md`. |
+| `ak-tray.js` | `AppKit.tray.clean` and `.start`: close delivered notifications and clear the badge when the app comes to the front. Guide: `docs/push.md`. |
+| `ak-image-cache.js` | `AppKit.imageCache({ fetch, max })`: blob URLs for images that need a token (`get`, `peek`, `forget`, `clear`). Guide: `docs/images.md`. |
+| `ak-photo.js` | `AppKit.photo.shrink(file, opts)` (phone photo to a small WebP or JPEG blob) and `AppKit.photo.fitEdge`. Guide: `docs/images.md`. |
 
-Each script is a plain IIFE and adds only `window.AppKit` (`ak-sw.js` runs in a worker and adds only `self.AppKitSW`). See `docs/pwa-bars.md` for how the bars work and what the kit cannot fix. Open `demo/index.html` for a demo page, and `demo/design.html` for the design system. `demo/sw/` is a small runnable service worker demo (`node demo/sw/serve.mjs`). `demo/native/` shows the native feel pieces (serve the repo root and open `/demo/native/`).
+Each script is a plain IIFE and adds only `window.AppKit` (`ak-sw.js` and `ak-sw-push.js` run in a worker and add only `self.AppKitSW`). See `docs/pwa-bars.md` for how the bars work and what the kit cannot fix. Open `demo/index.html` for a demo page, and `demo/design.html` for the design system. `demo/sw/` is a small runnable service worker demo (`node demo/sw/serve.mjs`). `demo/native/` shows the native feel pieces (serve the repo root and open `/demo/native/`). `demo/gestures/` shows swipe to dismiss and paste an image (serve the repo root and open `/demo/gestures/`). `demo/keyboard/` shows the keyboard variables and `demo/theme/` the theme control (same way). `demo/images/` shows the image cache and photo shrinking. `tests/helpers/playwright.mjs` has Playwright helpers for app UI tests; it is not synced (copy it, see `docs/gestures.md`).
 
 ## Design
 
@@ -84,7 +93,7 @@ The defaults are Hangry pink. Light and dark each have their own accent, so an a
 - `AppKit.sheet.show(node, { head, onClose, focus })` returns `{ close }`, or `null` if a sheet is already open. Optional: `snaps`, `snap`, `scaleBackground`, and `snapTo(index)` on the result (see "Native feel"). Closing slides down from where the sheet is, with no jump back first.
 - `AppKit.donate.button({ url, label })` and `AppKit.donate.show({ url, appName, text, amounts })`: `url` must be https on `paypal.me`, `www.paypal.me` or `www.paypal.com`, else it throws. `show` opens a sheet with a note, optional amount chips (`{url}/{amount}EUR`) and a "Donate with PayPal" link. It only links out; there are no payments in the kit. Needs `ak-dom.js` and `ak-sheet.js` first.
 - `AppKit.toast(message, { kind, ms })`. Kind `'error'` uses `role="alert"`. The toast pops in, stays `ms`, then pops out (140 ms) and is removed. It uses `AppKit.pop.out` when `ak-dom.js` is loaded, and works alone without it.
-- `AppKit.tabbar({ tabs, active, onSelect, badge, badgeLabel, label })` returns `{ el, update }`. The kit does no routing. The badge has `role="img"` and an aria-label. A count is named `"{text} {badgeLabel}"`, for example `"3 new"` or `"99+ new"`, and `badgeLabel` defaults to `'new'`. Custom text such as `"new"` is used as the label as it is. Optional: `onReselect`, `scrollTopOnReselect`, `scroller`, `rememberScroll` (see "Native feel"). Every icon gets the class `ak-tab-icon` (size `--ak-tab-icon-size`, 26px), and a string icon is wrapped in a span. A real switch through `update({ active })` adds `ak-tab-in` to the new tab for the length of its animation. `AppKit.tabbar.animateIn(el)` and `AppKit.tabbar.animatePage(el)` (`ak-tab-in` / `ak-page-in`) do the same for an app with its own tab bar and for its pages.
+- `AppKit.tabbar({ tabs, active, onSelect, badge, badgeLabel, label })` returns `{ el, update }`. The kit does no routing. The badge has `role="img"` and an aria-label. A count is named `"{text} {badgeLabel}"`, for example `"3 new"` or `"99+ new"`, and `badgeLabel` defaults to `'new'`. Custom text such as `"new"` is used as the label as it is. Optional: `onReselect`, `scrollTopOnReselect`, `scroller`, `rememberScroll` (see "Native feel"). Every icon gets the class `ak-tab-icon` (size `--ak-tab-icon-size`, 26px), and a string icon is wrapped in a span and set as text, so an inline SVG markup string shows as text: pass inline SVG icons as DOM nodes (a real SVG element, or one built with `AppKit.h`). A real switch through `update({ active })` adds `ak-tab-in` to the new tab for the length of its animation. `AppKit.tabbar.animateIn(el)` and `AppKit.tabbar.animatePage(el)` (`ak-tab-in` / `ak-page-in`) do the same for an app with its own tab bar and for its pages.
 - `AppKit.nav.syncOverlayHistory({ depth, onPop })`: `depth` is a number or a function that returns how many overlays are open. Call it after every render.
 
 **Server pages (Extrablatt Kindle, legal, billing).** Include `ak-tokens.css` and `ak-components.css` only. No JS is needed. Add `class="eink"` to `<html>` for e-ink.
@@ -120,7 +129,7 @@ Opt-in pieces that make an installed app behave more like a phone app: page tran
 
 ## Server modules (TS)
 
-`server/` holds the plumbing Hangry (free-now) and Loan some (loaner) both wrote by hand. It is TypeScript on `node:` built-ins only: no `package.json`, no dependencies, no build step. The apps keep their own route tables. The kit has no router and no request wrapper that swallows your routing.
+`server/` holds the plumbing Hangry (free-now) and Loan some (loaner) both wrote by hand. It is TypeScript on `node:` built-ins only: no `package.json`, no build step, and no dependencies except that `web-push.ts` loads the `web-push` package, which an app that uses it adds to its own `package.json`. The apps keep their own route tables. The kit has no router and no request wrapper that swallows your routing.
 
 | Module | One line |
 | --- | --- |
@@ -133,6 +142,9 @@ Opt-in pieces that make an installed app behave more like a phone app: page tran
 | `health.ts` | `healthHandler`: `GET /api/health` is `{"ok":true}`, other methods 405, other paths untouched. |
 | `shutdown.ts` | `installGracefulShutdown`: closes the server on SIGTERM and SIGINT, force-exits after 8 s, runs your `onClose` once. |
 | `chat.ts` | `createChat` (post, thread, mark read, unread counts, mute over your `ChatStore`), `cleanChatText`, `createChatPushBatcher` and `CHAT_SQLITE_SCHEMA`. Guide: `docs/chat.md`. |
+| `push-throttle.ts` | `createPushThrottle`: collapse the same `kind:refId` and cap pushes per user per hour, with your own `criticalKinds`. Guide: `docs/push.md`. |
+| `web-push.ts` | `createWebPushSender`, `createNoopPushSender`, `generateVapidKeys`. The one module that loads a package (`web-push`, add it to your own `package.json`). Not in `index.ts`: import it directly. Guide: `docs/push.md`. |
+| `images.ts` | `sniffImage` (JPEG, PNG or WebP by magic bytes) and `createImageStore({ dir, prefix })` (`write`, `read`, `remove`, `sweep`). Guide: `docs/images.md`. |
 
 Full export list: `server/README.md`. The Java side of the same rules (limiter, client key, health, error JSON, security headers) is in `docs/java-conventions.md`.
 
@@ -328,7 +340,7 @@ Native feel globals (details in [docs/native-feel.md](docs/native-feel.md)):
 - `AppKit.transition.go(update, { direction })`: returns a Promise. `AppKit.transition.swipeBack({ onBack, edge, threshold, target, force })`: returns `{ destroy }`.
 - `AppKit.largeTitle(titleEl, { navbar, scroller })`: returns `{ destroy }`.
 - `AppKit.scroll.memory({ el })`: returns `{ save, restore, forget }`. `AppKit.scroll.toTop(el, { smooth })`.
-- `AppKit.pullToRefresh({ onRefresh, el, threshold })`: returns `{ destroy }`.
+- `AppKit.pullToRefresh({ onRefresh, el, threshold, minMs })`: returns `{ destroy }`.
 - `AppKit.swr(key, fetcher, render, { maxAge, onError })`: returns a Promise. `AppKit.swr.clear(key)`.
 
 `AppKit.themeColor.start(opts)`

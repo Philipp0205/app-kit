@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>app-kit theme demo</title>
+<meta name="color-scheme" content="dark light">
+<link rel="stylesheet" href="../../frontend/ak-tokens.css">
+<link rel="stylesheet" href="../../frontend/ak-components.css">
+<link rel="stylesheet" href="../../frontend/app-kit.css">
+<style>
+  body { max-width: var(--ak-phone); margin: 0 auto; padding: calc(var(--ak-s3) + var(--ak-safe-top)) var(--ak-s4) var(--ak-s4); background: var(--ak-bg); color: var(--ak-text); font-family: var(--ak-font); }
+  h1 { font-size: var(--ak-fs-xl); margin: 0 0 var(--ak-s3); }
+  p { color: var(--ak-muted); font-size: var(--ak-fs-md); }
+  .card { padding: var(--ak-s3); border-radius: var(--ak-radius-lg); background: var(--ak-surface-2); margin-top: var(--ak-s3); }
+</style>
+<!-- Apply the stored choice before the first paint. -->
+<script src="../../frontend/theme-color.js"></script>
+<script src="../../frontend/ak-theme.js"></script>
+<script>AppKit.theme.apply();</script>
+</head>
+<body>
+<h1>Theme</h1>
+<p>Choose System, Dark or Light. The choice is stored and applied before the first paint on the next load.</p>
+<div id="slot"></div>
+<div class="card">A surface in the current scheme.</div>
+<script>
+  document.getElementById('slot').appendChild(AppKit.theme.control());
+</script>
+</body>
+</html>

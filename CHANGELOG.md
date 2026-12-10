@@ -1,5 +1,52 @@
 # Changelog
 
+## 0.9.0 (unreleased)
+
+Minor and additive: reusable pieces from free-now, plus the pull-to-refresh hold from #20. Details below.
+
+### Pull-to-refresh hold (#20)
+
+- `frontend/ak-native.js`: `AppKit.pullToRefresh` keeps the spinner for at least `minMs` (default 700 ms). It hides when `onRefresh` has settled and the time has passed, on resolve and on reject, and when `onRefresh` throws or returns a plain value. `minMs: 0` hides as soon as it settles, as before. A second refresh cannot start during the hold. `destroy()` clears the pending hold. Reduced motion keeps the hold.
+- `frontend/ak-native.css`: `--ak-ptr-progress` and `--ak-ptr-y` are registered with `@property`, so the hide eases out. `.ak-ptr` has a 320 ms ease-out transform and opacity transition (was 220 ms, which never ran because the variables did not interpolate), only under `prefers-reduced-motion: no-preference`. Under reduced motion there is no slide or fade, but the hold stays.
+- Docs: `docs/native-feel.md` and `README.md` (`minMs`). A string tab icon is set as text, so an inline SVG markup string shows as text. Pass inline SVG icons as DOM nodes. `AppKit.tabbar` is unchanged.
+- Tests: hold, `minMs` and CSS tests in `tests/native.test.mjs`. The pull-to-refresh tests that expected an instant hide now run the hold timer first.
+
+### Free-now extraction: paste image, swipe dismiss, chat links, Playwright helpers
+
+- `frontend/ak-clipboard.js` (new): `AppKit.clipboardImage(data)` (first image from `files`, then file `items`, else null) and `AppKit.onPasteImage(target, handler, { accept? })` (cancels only an image paste, returns a detach function). Docs: `docs/gestures.md`.
+- `frontend/ak-swipe-dismiss.js` and `.css` (new): `AppKit.swipeDismiss(row, { onDismiss, content, button, threshold, max, remove, focusFallback, onError })` returns `{ dismiss, destroy }`. Touch and pen swipe left, X button for keyboard. Two fixes over the free-now version: after a keyboard dismiss focus goes to the next row's X, else the previous, else `focusFallback` (free-now focused the first X on the page), and a failed `onDismiss` puts the row back and calls `onError` (free-now left it invisible). Reduced motion calls `onDismiss` at once.
+- `frontend/ak-chat-links.js` (new): `AppKit.chatLinks.find(text)` and `.render(el, text)` for http/https links. `AppKit.chat.mount(el, { links: true })` uses it (default off, nothing changes for existing apps). `frontend/ak-chat.css`: link style in bubbles. Docs: `docs/chat.md`.
+- `tests/helpers/playwright.mjs` (new, not synced): `swipeTouch` (Chrome CDP), `pasteImage`, `pasteText`, `contrast`, `parseCss`. No imports, no `package.json`. Docs: `docs/gestures.md`.
+- `demo/gestures/index.html` (new, linked from `demo/index.html`); `demo/chat/index.html` has a "links" toggle.
+- Tests: `tests/clipboard.test.mjs`, `tests/swipe-dismiss.test.mjs`, `tests/chat-links.test.mjs`, `tests/playwright-helpers.test.mjs`, and links cases in `tests/chat.test.mjs`.
+
+### Free-now extraction: keyboard, update check, theme choice
+
+- `frontend/ak-keyboard.js` and `.css` (new): `AppKit.keyboard.start({ tabbar, hideTabbar, reveal })` returns `{ stop, refresh }`. Sets `--ak-kb-offset`, `--ak-vv-height`, `--ak-vv-top` and `html.ak-kb-open`, hides `.ak-tabbar` while the keyboard covers it (class `ak-kb-hide-tabbar`), scrolls a covered focused field into view after 400 ms. Pure rules `offset`, `isOpen`, `overlapsTabbar`, and `isOpenNow()`. Free-now's sheet docking and special cases are left out. Docs: `docs/keyboard.md`.
+- `frontend/ak-sw-register.js`: opt-in `AppKit.sw.autoReload({ canReload, checkEveryMs, waitMs, retryMs, onWaiting })` returning `{ checkNow, holdReload, retry, pending, stop }`, and `AppKit.sw.isTypingTarget(node)`. `register` and `applyUpdate` behave as before. Docs: `docs/service-worker.md`.
+- `frontend/ak-theme.js` (new): `AppKit.theme.get/set/apply/control/configure`, a system / dark / light choice on `html[data-ak-scheme]` stored under `ak-theme`, with a three-button `.ak-segment` control. Docs: `docs/theme.md`.
+- `demo/keyboard/index.html` and `demo/theme/index.html` (new, linked from `demo/index.html`); `demo/sw/` has an auto reload toggle and a "new version waiting" state.
+- Tests: `tests/keyboard.test.mjs`, `tests/theme.test.mjs`, and autoReload cases in `tests/sw-register.test.mjs` (the key list check now includes the two new functions).
+
+### Free-now extraction: push worker, tray, server throttle and sender
+
+- `frontend/ak-sw-push.js` (new, worker file): `AppKitSW.push({ fallback, icon, badge, ackUrl, renotify })` adds the `push` and `notificationclick` listeners: JSON payload with fallback, delivered notifications with the same tag closed first, badge synced to the delivered count, ack POST with retries after 1 s, 3 s and 9 s (network error or 5xx, never 4xx, never rejects), click closes same-url notifications and focuses, navigates or opens a window. Adds only `self.AppKitSW.push`; `AppKitSW.setup` is unchanged.
+- `frontend/ak-tray.js` (new): `AppKit.tray.clean()` and `AppKit.tray.start()` close delivered notifications and clear the badge when the app comes to the front, only with granted permission, never asking.
+- `server/push-throttle.ts` (new): `createPushThrottle({ collapseMs, maxPerHour, capWindowMs, criticalKinds })` returns `{ check }`. Free-now's hangry-specific critical kinds, its global throttle and the `PUSH_THROTTLE=off` switch are not carried over. Re-exported from `server/index.ts`.
+- `server/web-push.ts` (new): `createWebPushSender`, `createNoopPushSender`, `generateVapidKeys`, with defaults `ttl` 86400 and urgency `normal` (apps pass their own). **Dependency note:** this is the only kit file that loads a package, `web-push`. Apps that use it add `web-push` to their own `package.json`; the kit still has none. The package loads lazily, so importing the file works without it. Not re-exported from `index.ts`: import `./app-kit/web-push.ts` directly.
+- Docs: new `docs/push.md`, `docs/service-worker.md` (push and tray section), `README.md`, `server/README.md`.
+- Tests: `tests/sw-push.test.mjs`, `tests/tray.test.mjs`, `tests/server/push-throttle.test.ts`, `tests/server/web-push.test.ts`. `tests/server/index.test.ts` now allows exactly `server/web-push.ts` to load `web-push` and no other file.
+
+### Free-now extraction: image cache, photo shrinking, server image checks
+
+- `frontend/ak-image-cache.js` (new): `AppKit.imageCache({ fetch, max })` returns `{ get, peek, forget, clear }`: blob URLs for token-protected images. One request per key, a missing image remembered as `null`, a network error forgets the key, least recently used entries evicted and revoked. Promises only (free-now used Preact signals).
+- `frontend/ak-photo.js` (new): `AppKit.photo.shrink(file, { maxEdge, maxBytes, types, messages })` returns a WebP or JPEG blob (white background, quality 0.82 down to 0.4, edge x0.75, 4 attempts, friendly errors with a HEIC message) and `AppKit.photo.fitEdge`.
+- `server/images.ts` (new): `sniffImage(bytes)` and `createImageStore({ dir, prefix })` with `write`, `read`, `remove`, `sweep`. Magic bytes only, strict ids, atomic write, sweep lists before it asks for live ids. Bodies are still read with `readBody`. Re-exported from `server/index.ts`.
+- Docs: new `docs/images.md`, `README.md`, `server/README.md`. `demo/images/index.html` (new, linked from `demo/index.html`).
+- Tests: `tests/image-cache.test.mjs`, `tests/photo.test.mjs`, `tests/server/images.test.ts`, and the export list in `tests/server/index.test.ts`.
+
+This release supersedes #20 (its notes are above).
+
 ## 0.8.0 (2026-11-21)
 
 Minor and additive: a generic chat module, server and frontend. Nothing is breaking. No existing name, API or token value changes. The kit owns no schema and no routes: the app implements `ChatStore` over its own tables and wires its own routes and membership checks. Guide: `docs/chat.md`.

@@ -25,6 +25,7 @@ async function setup(options) {
   var o = options || {};
   var env = createEnv();
   env.load('ak-chat.js');
+  if (o.loadLinks) env.load('ak-chat-links.js');
   var host = env.document.createElement('div');
   env.body.appendChild(host);
   var calls = { load: 0, send: [], markRead: 0 };
@@ -573,4 +574,44 @@ test('chat: a slow older load never overwrites a newer one', async function () {
   gates[0].resolve({ messages: [msg('old', 'ana', 'Ana', 'older')] });
   await a;
   assert.deepEqual(t.all('.ak-chat-body').map(function (x) { return x.textContent; }), ['newer']);
+});
+
+test('chat: links: true shows http(s) links as anchors, also in a pending bubble', async function () {
+  var t = await setup({
+    loadLinks: true,
+    opts: { links: true },
+    messages: [msg('m1', 'ana', 'Ana', 'look https://example.com/a. and javascript:alert(1)')],
+    send: function () { return new Promise(function () {}); }
+  });
+  var anchors = t.all('a');
+  assert.equal(anchors.length, 1);
+  assert.equal(anchors[0].getAttribute('href'), 'https://example.com/a');
+  assert.equal(anchors[0].getAttribute('rel'), 'noopener noreferrer');
+  assert.equal(t.all('.ak-chat-body')[0].textContent, 'look https://example.com/a. and javascript:alert(1)');
+
+  t.chat.send('wait https://example.net');
+  await settle();
+  assert.equal(t.all('.is-pending').length, 1);
+  assert.equal(t.all('a').length, 2);
+});
+
+test('chat: a failed bubble keeps its link', async function () {
+  var t = await setup({
+    loadLinks: true,
+    opts: { links: true },
+    send: function () { return Promise.reject(new Error('x')); }
+  });
+  t.chat.send('bad https://example.org');
+  await settle();
+  assert.equal(t.all('.is-failed').length, 1);
+  assert.equal(t.all('a').length, 1);
+});
+
+test('chat: links are off by default, and links: true without ak-chat-links.js does nothing', async function () {
+  var message = [msg('m1', 'ana', 'Ana', 'see https://example.com')];
+  var plain = await setup({ loadLinks: true, messages: message });
+  assert.equal(plain.all('a').length, 0);
+  var missing = await setup({ opts: { links: true }, messages: message });
+  assert.equal(missing.all('a').length, 0);
+  assert.equal(missing.all('.ak-chat-body')[0].textContent, 'see https://example.com');
 });

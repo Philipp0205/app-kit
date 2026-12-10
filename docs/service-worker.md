@@ -2,7 +2,7 @@
 
 The kit ships one reusable service worker script, a page-side helper that reports updates, and a script that writes `manifest.webmanifest`. They replace the hand-written `sw.js` each app kept, with its hand-versioned cache name. The behaviour follows page-match's worker: network-first shell, cache-first vendor files, `/api/` never touched, no automatic `skipWaiting`.
 
-Zero dependencies, plain JS, no build step. Push is not part of this (planned for a later release). Apps add their own `push` and `notificationclick` listeners.
+Zero dependencies, plain JS, no build step. Push is opt-in and separate: `ak-sw-push.js` (`AppKitSW.push`) in the worker and `ak-tray.js` (`AppKit.tray`) in the page, see "Push and tray" below and `docs/push.md`.
 
 ## Adopt it
 
@@ -82,6 +82,38 @@ The new worker installs next to the old one and waits. The kit does not call `sk
 
 An app may skip `apply()`: the waiting worker takes over when all tabs are closed, on the next visit. The kit has no update banner. Build your own UI in `onUpdate`. `demo/sw/` has a minimal one.
 
+### Update check and safe reload (opt-in)
+
+`AppKit.sw.autoReload(opts)` is separate from `register`: an app that does not call it sees no change. It keeps an open app current without a tap and without reloading at a bad moment.
+
+    AppKit.sw.register({ url: '/sw.js' });
+    var updates = AppKit.sw.autoReload({
+      canReload: function () { return !AppKit.sw.isTypingTarget(document.activeElement) && !chatOpen() && !hasDraft(); },
+      onWaiting: function (registration) { /* optional: show "new version" */ }
+    });
+    // pull to refresh: look now, and keep the spinner until the answer is in
+    AppKit.pullToRefresh({ onRefresh: function () {
+      var release = updates.holdReload();
+      return updates.checkNow({ force: true }).then(refreshData).then(release, release);
+    } });
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `canReload()` | not typing in a text field | The app's guard. Free-now also blocks for an open chat, the What's New sheet and unsent drafts. Add such rules here. A throwing guard counts as "not safe". |
+| `checkEveryMs` | 60000 | `checkNow()` without `force` does nothing inside this window (counted from the start of `autoReload`). |
+| `waitMs` | 5000 | How long `checkNow` waits for `registration.update()` and for a found build to install. |
+| `retryMs` | 1000 | How often a blocked reload or a blocked takeover looks again. |
+| `onWaiting(registration)` | none | A new worker is installed and waiting under an old one. Once per worker. |
+
+It returns `{ checkNow({ force }), holdReload(), retry(), pending, stop }`.
+
+- **Install or update.** The first worker that claims a page with no controller is an install: nothing newer exists, so no reload. A later `controllerchange` is an update. The page reloads once per page load: at once if `canReload()` is true, else every `retryMs` until it is.
+- **Waiting worker.** With the kit worker (waits until `SKIP_WAITING`) the helper posts `SKIP_WAITING` as `applyUpdate` does, once `canReload()` allows. A worker that calls `skipWaiting()` itself (Hangry's Workbox build) simply takes over, and the `controllerchange` does the rest.
+- **`checkNow({ force })`** calls `registration.update()`, at most once per `checkEveryMs` unless `force`. It resolves `true` when a new build is installed or active, `false` otherwise, and never rejects. Coming back to the app (`visibilitychange` to visible) calls it without `force`.
+- **`holdReload()`** returns a release function. While any hold is open the reload waits. Releasing starts the reload if a new build is already in. Calling release twice is harmless.
+- **`retry()`** looks again now (call it when a field loses focus or a draft is sent). `pending` is true once an update took over. `stop()` removes the listeners.
+- `AppKit.sw.isTypingTarget(node)` is the default rule: a textarea, a text-like input (not a button, checkbox, radio and so on) or a contenteditable element.
+
 ## Server notes
 
 - `sw.js`: `Content-Type: text/javascript`, `Cache-Control: no-cache` (so a new version is seen at once). Serve it from the scope root. The scope of a worker is the directory of its script, unless the response has a `Service-Worker-Allowed` header.
@@ -100,9 +132,18 @@ An app may skip `apply()`: the waiting worker takes over when all tabs are close
 - Large vendor files (for example OCR data of several MB): not in `shell`, which would block the install. Use a `runtime` rule, so they are fetched on first use and then kept.
 - 206 range responses: the worker ignores `Range` requests and never stores a 206.
 
+## Push and tray
+
+    importScripts('/app-kit/ak-sw.js');
+    importScripts('/app-kit/ak-sw-push.js');
+    AppKitSW.push({ fallback: { title: 'My app', body: '', url: '/', tag: 'app' }, icon: '/icons/icon-192.png', ackUrl: '/api/push/ack' });
+    AppKitSW.setup({ version: 'v1', prefix: 'loaner', shell: ['/'] });
+
+`AppKitSW.push` adds the `push` and `notificationclick` listeners (show, collapse by tag, badge, ack with retries, focus or open a window). In the page, `AppKit.tray.start()` closes delivered notifications and clears the badge whenever the app comes to the front. Both are opt-in and independent of `setup`. Options, retry rules and the server side (throttle, `web-push` sender and its dependency note): `docs/push.md`.
+
 ## Your own listeners
 
-Push is app-owned until the kit has it: add your own `push` and `notificationclick` listeners in `sw.js`. For a `fetch` listener of your own that should answer first, register it before calling `setup()`. The kit's listener then sees an event that is already answered, and its `respondWith` error is caught.
+For other listeners, or a `fetch` listener of your own that should answer first, register it before calling `setup()`. The kit's listener then sees an event that is already answered, and its `respondWith` error is caught.
 
     importScripts('/app-kit/ak-sw.js');
     self.addEventListener('push', function (event) { /* ... */ });

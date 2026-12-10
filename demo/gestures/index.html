@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>app-kit gestures demo</title>
+<meta name="color-scheme" content="dark light">
+<link rel="stylesheet" href="../../frontend/ak-tokens.css">
+<link rel="stylesheet" href="../../frontend/ak-components.css">
+<link rel="stylesheet" href="../../frontend/app-kit.css">
+<link rel="stylesheet" href="../../frontend/ak-swipe-dismiss.css">
+<style>
+  body {
+    max-width: var(--ak-phone);
+    margin: 0 auto;
+    padding: calc(var(--ak-s3) + var(--ak-safe-top)) var(--ak-s4) var(--ak-s4);
+    background: var(--ak-bg);
+    color: var(--ak-text);
+    font-family: var(--ak-font);
+  }
+  h1 { font-size: var(--ak-fs-xl); margin: 0 0 var(--ak-s3); }
+  h2 { font-size: var(--ak-fs-lg); margin: var(--ak-s4) 0 var(--ak-s2); }
+  p, label { color: var(--ak-muted); font-size: var(--ak-fs-md); }
+  ul { list-style: none; margin: 0; padding: 0; }
+  .row {
+    display: flex;
+    align-items: center;
+    gap: var(--ak-s2);
+    margin-bottom: var(--ak-s2);
+    border-radius: var(--ak-radius-lg);
+    background: var(--ak-surface-2);
+    overflow: hidden;
+  }
+  .row .ak-swipe-content { flex: 1; padding: var(--ak-s3); color: var(--ak-text); }
+  .row .ak-swipe-x { margin-right: var(--ak-s2); }
+  textarea {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 72px;
+    padding: var(--ak-s2) var(--ak-s3);
+    border: 1px solid var(--ak-hairline);
+    border-radius: var(--ak-radius-lg);
+    background: var(--ak-surface);
+    color: var(--ak-text);
+    font: inherit;
+    font-size: max(16px, var(--ak-fs-lg));
+  }
+  .staged { display: flex; align-items: center; gap: var(--ak-s2); margin-top: var(--ak-s2); }
+  .staged img { max-width: 96px; max-height: 96px; border-radius: var(--ak-radius-md, 8px); }
+  .staged button { min-height: var(--ak-tap); }
+  output { display: block; margin-top: var(--ak-s2); color: var(--ak-muted); font-size: var(--ak-fs-sm, 13px); }
+</style>
+<script>
+  // ?scheme=dark or ?scheme=light forces a scheme (see the top of ak-tokens.css).
+  (function () {
+    var m = /[?&]scheme=(dark|light)\b/.exec(location.search);
+    if (m) { document.documentElement.setAttribute('data-ak-scheme', m[1]); }
+  })();
+</script>
+</head>
+<body>
+<h1>Gestures</h1>
+
+<h2>Swipe to dismiss</h2>
+<p>On a phone, swipe a row to the left. On a desktop use the X button (Tab, Enter or Space). With the keyboard, focus moves to the next row's X.</p>
+<label><input type="checkbox" id="fail"> Fail the next dismiss</label>
+<ul id="list"></ul>
+<output id="status"></output>
+
+<h2>Paste an image</h2>
+<p>Copy an image, click the box and paste. Pasted text still works as usual.</p>
+<textarea id="composer" aria-label="Composer" placeholder="Paste an image here"></textarea>
+<div class="staged" id="staged" hidden></div>
+
+<script src="../../frontend/ak-clipboard.js"></script>
+<script src="../../frontend/ak-swipe-dismiss.js"></script>
+<script>
+  var statusEl = document.getElementById('status');
+  var fail = document.getElementById('fail');
+  var list = document.getElementById('list');
+
+  ['Water the plants', 'Call the bank', 'Book the train', 'Pick up the parcel'].forEach(function (text) {
+    var li = document.createElement('li');
+    li.className = 'row ak-swipe-row';
+    var content = document.createElement('div');
+    content.className = 'ak-swipe-content';
+    content.textContent = text;
+    var x = document.createElement('button');
+    x.type = 'button';
+    x.className = 'ak-swipe-x';
+    x.setAttribute('aria-label', 'Dismiss ' + text);
+    x.textContent = '\u00d7';
+    li.appendChild(content);
+    li.appendChild(x);
+    list.appendChild(li);
+    AppKit.swipeDismiss(li, {
+      focusFallback: document.getElementById('composer'),
+      onDismiss: function () {
+        return new Promise(function (resolve, reject) {
+          setTimeout(function () {
+            if (fail.checked) {
+              fail.checked = false;
+              reject(new Error('offline'));
+            } else {
+              resolve();
+            }
+          }, 200);
+        });
+      },
+      onError: function () { statusEl.textContent = 'Could not dismiss "' + text + '". It is back.'; }
+    });
+  });
+
+  var staged = document.getElementById('staged');
+  var url = null;
+  function clear() {
+    if (url) { URL.revokeObjectURL(url); url = null; }
+    staged.textContent = '';
+    staged.hidden = true;
+  }
+  AppKit.onPasteImage(document.getElementById('composer'), function (file) {
+    clear();
+    url = URL.createObjectURL(file);
+    var img = document.createElement('img');
+    img.src = url;
+    img.alt = 'Pasted image';
+    var remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'ak-btn';
+    remove.textContent = 'Remove';
+    remove.addEventListener('click', clear);
+    staged.appendChild(img);
+    staged.appendChild(remove);
+    staged.hidden = false;
+  });
+</script>
+</body>
+</html>
