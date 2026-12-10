@@ -43,8 +43,10 @@ Apps pin a released git tag, not a branch tip.
 | `ak-theme.js` | `AppKit.theme` (`get`, `set`, `apply`, `control`, `configure`): a system / dark / light choice on `html[data-ak-scheme]`. Guide: `docs/theme.md`. |
 | `ak-sw-push.js` | `AppKitSW.push`: `push` and `notificationclick` handling for the app's `sw.js` (show, tag collapsing, badge, ack with retries). A worker script, adds only `self.AppKitSW.push`. Guide: `docs/push.md`. |
 | `ak-tray.js` | `AppKit.tray.clean` and `.start`: close delivered notifications and clear the badge when the app comes to the front. Guide: `docs/push.md`. |
+| `ak-image-cache.js` | `AppKit.imageCache({ fetch, max })`: blob URLs for images that need a token (`get`, `peek`, `forget`, `clear`). Guide: `docs/images.md`. |
+| `ak-photo.js` | `AppKit.photo.shrink(file, opts)` (phone photo to a small WebP or JPEG blob) and `AppKit.photo.fitEdge`. Guide: `docs/images.md`. |
 
-Each script is a plain IIFE and adds only `window.AppKit` (`ak-sw.js` and `ak-sw-push.js` run in a worker and add only `self.AppKitSW`). See `docs/pwa-bars.md` for how the bars work and what the kit cannot fix. Open `demo/index.html` for a demo page, and `demo/design.html` for the design system. `demo/sw/` is a small runnable service worker demo (`node demo/sw/serve.mjs`). `demo/native/` shows the native feel pieces (serve the repo root and open `/demo/native/`). `demo/gestures/` shows swipe to dismiss and paste an image (serve the repo root and open `/demo/gestures/`). `demo/keyboard/` shows the keyboard variables and `demo/theme/` the theme control (same way). `tests/helpers/playwright.mjs` has Playwright helpers for app UI tests; it is not synced (copy it, see `docs/gestures.md`).
+Each script is a plain IIFE and adds only `window.AppKit` (`ak-sw.js` and `ak-sw-push.js` run in a worker and add only `self.AppKitSW`). See `docs/pwa-bars.md` for how the bars work and what the kit cannot fix. Open `demo/index.html` for a demo page, and `demo/design.html` for the design system. `demo/sw/` is a small runnable service worker demo (`node demo/sw/serve.mjs`). `demo/native/` shows the native feel pieces (serve the repo root and open `/demo/native/`). `demo/gestures/` shows swipe to dismiss and paste an image (serve the repo root and open `/demo/gestures/`). `demo/keyboard/` shows the keyboard variables and `demo/theme/` the theme control (same way). `demo/images/` shows the image cache and photo shrinking. `tests/helpers/playwright.mjs` has Playwright helpers for app UI tests; it is not synced (copy it, see `docs/gestures.md`).
 
 ## Design
 
@@ -142,6 +144,7 @@ Opt-in pieces that make an installed app behave more like a phone app: page tran
 | `chat.ts` | `createChat` (post, thread, mark read, unread counts, mute over your `ChatStore`), `cleanChatText`, `createChatPushBatcher` and `CHAT_SQLITE_SCHEMA`. Guide: `docs/chat.md`. |
 | `push-throttle.ts` | `createPushThrottle`: collapse the same `kind:refId` and cap pushes per user per hour, with your own `criticalKinds`. Guide: `docs/push.md`. |
 | `web-push.ts` | `createWebPushSender`, `createNoopPushSender`, `generateVapidKeys`. The one module that loads a package (`web-push`, add it to your own `package.json`). Not in `index.ts`: import it directly. Guide: `docs/push.md`. |
+| `images.ts` | `sniffImage` (JPEG, PNG or WebP by magic bytes) and `createImageStore({ dir, prefix })` (`write`, `read`, `remove`, `sweep`). Guide: `docs/images.md`. |
 
 Full export list: `server/README.md`. The Java side of the same rules (limiter, client key, health, error JSON, security headers) is in `docs/java-conventions.md`.
 

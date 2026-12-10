@@ -35,6 +35,8 @@ test("index.ts re-exports every module's public API", () => {
     "createChatPushBatcher", "nextChatPushDelay", "CHAT_PUSH_WINDOW_MS", "CHAT_PUSH_GAP_MS",
     // push-throttle
     "createPushThrottle",
+    // images
+    "sniffImage", "createImageStore",
   ];
   for (const name of expected) assert.ok(name in kit, `${name} is exported from index.ts`);
   for (const name of ["createWebPushSender", "createNoopPushSender", "generateVapidKeys"]) {

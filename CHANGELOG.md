@@ -37,6 +37,16 @@ Minor and additive: reusable pieces from free-now, plus the pull-to-refresh hold
 - Docs: new `docs/push.md`, `docs/service-worker.md` (push and tray section), `README.md`, `server/README.md`.
 - Tests: `tests/sw-push.test.mjs`, `tests/tray.test.mjs`, `tests/server/push-throttle.test.ts`, `tests/server/web-push.test.ts`. `tests/server/index.test.ts` now allows exactly `server/web-push.ts` to load `web-push` and no other file.
 
+### Free-now extraction, run D (image cache, photo shrinking, server image checks)
+
+- `frontend/ak-image-cache.js` (new): `AppKit.imageCache({ fetch, max })` returns `{ get, peek, forget, clear }`: blob URLs for token-protected images. One request per key, a missing image remembered as `null`, a network error forgets the key, least recently used entries evicted and revoked. Promises only (free-now used Preact signals).
+- `frontend/ak-photo.js` (new): `AppKit.photo.shrink(file, { maxEdge, maxBytes, types, messages })` returns a WebP or JPEG blob (white background, quality 0.82 down to 0.4, edge x0.75, 4 attempts, friendly errors with a HEIC message) and `AppKit.photo.fitEdge`.
+- `server/images.ts` (new): `sniffImage(bytes)` and `createImageStore({ dir, prefix })` with `write`, `read`, `remove`, `sweep`. Magic bytes only, strict ids, atomic write, sweep lists before it asks for live ids. Bodies are still read with `readBody`. Re-exported from `server/index.ts`.
+- Docs: new `docs/images.md`, `README.md`, `server/README.md`. `demo/images/index.html` (new, linked from `demo/index.html`).
+- Tests: `tests/image-cache.test.mjs`, `tests/photo.test.mjs`, `tests/server/images.test.ts`, and the export list in `tests/server/index.test.ts`.
+
+This release supersedes #20 (its notes are above).
+
 ## 0.8.0 (2026-11-21)
 
 Minor and additive: a generic chat module, server and frontend. Nothing is breaking. No existing name, API or token value changes. The kit owns no schema and no routes: the app implements `ChatStore` over its own tables and wires its own routes and membership checks. Guide: `docs/chat.md`.
