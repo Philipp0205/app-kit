@@ -162,6 +162,7 @@ ES5, no build step, adds only `window.AppKit.chat`. The CSS uses kit tokens only
 | `placeholder` | `Message` | Textarea placeholder. |
 | `labels` | `{ send: 'Send', sending: 'Sending…', failed: 'Not sent. Tap to retry.', empty: 'No messages yet.' }` | Any key may be replaced. |
 | `formatTime(ms)` | `HH:MM` | Time under a saved bubble. |
+| `links` | `false` | `true` shows http(s) links in message bodies as anchors. Needs `ak-chat-links.js`; without it the option does nothing. |
 
 Controller: `refresh()` loads now and returns a Promise that never rejects. `setMessages(list)` replaces the server part of the list. `send(text)` sends as if typed. `destroy()` stops the poller, removes the listeners and the DOM it created. After `destroy` every call does nothing.
 
@@ -178,6 +179,15 @@ Classes: `.ak-chat`, `.ak-chat-list`, `.ak-chat-empty`, `.ak-chat-msg` with `.is
 ### AppKit.chat.poll
 
 `AppKit.chat.poll(fn, { ms: 3000 })` returns `{ start, stop, running }`. It calls `fn` every `ms`, never overlaps (it waits for a returned Promise), ignores errors, pauses while `document.hidden`, runs `fn` at once when the page is visible again, and `stop()` removes its `visibilitychange` listener. `mount` uses it.
+
+### Links
+
+    <script src="/app-kit/ak-chat-links.js"></script>   <!-- before or after ak-chat.js -->
+    AppKit.chat.mount(el, { /* ... */ links: true });
+
+Off by default: without `links: true` bodies are plain text as before. With it, http and https URLs in a body (also in pending and failed bubbles) become `<a href target="_blank" rel="noopener noreferrer">`. Everything else is a text node, so markup in a message is still shown as text, and `javascript:` or `data:` never become links. Links keep the bubble text colour and are underlined.
+
+`AppKit.chatLinks.find(text)` returns `[{ start, end, url }]` in order, with `url === text.slice(start, end)`. Trailing `. , ; : ! ? '` are not part of a link, a closing `)` or `]` stays only when the link has its opener, a link glued to a word character before it is skipped, and the host needs a letter or digit. `AppKit.chatLinks.render(el, text)` fills `el` with text nodes and anchors. Mentions are not handled: they belong to the app.
 
 ## Wiring example
 

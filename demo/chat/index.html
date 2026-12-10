@@ -31,6 +31,7 @@
     text-align: center;
   }
   #chat { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .demo-links { margin-left: var(--ak-s3); font-size: var(--ak-fs-md); font-weight: normal; color: var(--ak-muted); }
 </style>
 <script>
   // ?scheme=dark or ?scheme=light forces a scheme (see the top of ak-tokens.css). Without it the phone decides.
@@ -41,11 +42,13 @@
 </script>
 </head>
 <body>
-<div class="demo-bar">Trip crew</div>
+<div class="demo-bar">Trip crew <label class="demo-links"><input type="checkbox" id="links" checked> links</label></div>
 <div id="chat"></div>
 
+<script src="../../frontend/ak-chat-links.js"></script>
 <script src="../../frontend/ak-chat.js"></script>
 <script>
+  // The "links" toggle mounts the chat again with links on or off.
   var ME = 'u-me';
   var NOW = Date.now();
   var MIN = 60000;
@@ -60,36 +63,46 @@
     msg('m5', 'u-ana', 'Ana', 'Leaving at 9, back by dinner.', 24),
     msg('m6', ME, 'Me', 'Perfect', 20),
     msg('m7', ME, 'Me', 'See you at the corner of Mill St.', 19),
-    msg('m8', 'u-ben', 'Ben', 'Great. <b>Not bold</b>, just text.', 6)
+    msg('m8', 'u-ben', 'Ben', 'Great. <b>Not bold</b>, just text.', 6),
+    msg('m9', 'u-ana', 'Ana', 'Route: https://example.com/lake?day=sat (see also https://en.wikipedia.org/wiki/Lake_(disambiguation)).', 4),
+    msg('m10', ME, 'Me', 'Thanks! javascript:alert(1) stays plain text.', 3)
   ];
 
   var FAIL = 'This one did not go through.';
   var HANG = 'Still sending this one\u2026';
   var counter = 0;
-  var chat = AppKit.chat.mount(document.getElementById('chat'), {
-    meId: ME,
-    poll: false,
-    load: function () { return Promise.resolve({ messages: messages.slice() }); },
-    send: function (text) {
-      // The two seeded messages below show the failed and the pending state.
-      if (text === HANG) { return new Promise(function () {}); }
-      if (text === FAIL) { return Promise.reject(new Error('offline')); }
-      return new Promise(function (resolve) {
-        setTimeout(function () {
-          counter += 1;
-          var saved = { id: 'srv-' + counter, userId: ME, userName: 'Me', body: text, createdAt: Date.now() };
-          messages.push(saved);
-          resolve(saved);
-        }, 500);
-      });
-    }
-  });
+  var chat = null;
+  function mountChat(links) {
+    if (chat) { chat.destroy(); }
+    chat = AppKit.chat.mount(document.getElementById('chat'), {
+      meId: ME,
+      poll: false,
+      links: links,
+      load: function () { return Promise.resolve({ messages: messages.slice() }); },
+      send: function (text) {
+        // The two seeded messages below show the failed and the pending state.
+        if (text === HANG) { return new Promise(function () {}); }
+        if (text === FAIL) { return Promise.reject(new Error('offline')); }
+        return new Promise(function (resolve) {
+          setTimeout(function () {
+            counter += 1;
+            var saved = { id: 'srv-' + counter, userId: ME, userName: 'Me', body: text, createdAt: Date.now() };
+            messages.push(saved);
+            resolve(saved);
+          }, 500);
+        });
+      }
+    });
+    // Sends go out one at a time: the first fails, the second never finishes. Both states stay on screen.
+    chat.refresh().then(function () {
+      chat.send(FAIL);
+      chat.send(HANG);
+    });
+  }
 
-  // Sends go out one at a time: the first fails, the second never finishes. Both states stay on screen.
-  chat.refresh().then(function () {
-    chat.send(FAIL);
-    chat.send(HANG);
-  });
+  var toggle = document.getElementById('links');
+  toggle.addEventListener('change', function () { mountChat(toggle.checked); });
+  mountChat(toggle.checked);
 </script>
 </body>
 </html>

@@ -36,8 +36,11 @@ Apps pin a released git tag, not a branch tip.
 | `ak-view-transitions.css` | `@view-transition { navigation: auto; }` for multi-page apps. Link it on every page. |
 | `ak-swr.js` | `AppKit.swr` and `AppKit.swr.clear`: render the cached value at once, then the fresh one. |
 | `ak-chat.js`, `ak-chat.css` | `AppKit.chat.mount` (a chat pane with a send queue and retry) and `AppKit.chat.poll` (a visibility-aware poller). Guide: `docs/chat.md`. |
+| `ak-chat-links.js` | `AppKit.chatLinks.find` and `.render` (http/https links in text). `AppKit.chat.mount(el, { links: true })` uses it. Guide: `docs/chat.md`. |
+| `ak-clipboard.js` | `AppKit.clipboardImage(data)` and `AppKit.onPasteImage(target, handler, opts)`: take a pasted image. Guide: `docs/gestures.md`. |
+| `ak-swipe-dismiss.js`, `ak-swipe-dismiss.css` | `AppKit.swipeDismiss(row, { onDismiss, ... })`: swipe a row left to dismiss it, with an X button for keyboard and mouse. Guide: `docs/gestures.md`. |
 
-Each script is a plain IIFE and adds only `window.AppKit` (`ak-sw.js` runs in a worker and adds only `self.AppKitSW`). See `docs/pwa-bars.md` for how the bars work and what the kit cannot fix. Open `demo/index.html` for a demo page, and `demo/design.html` for the design system. `demo/sw/` is a small runnable service worker demo (`node demo/sw/serve.mjs`). `demo/native/` shows the native feel pieces (serve the repo root and open `/demo/native/`).
+Each script is a plain IIFE and adds only `window.AppKit` (`ak-sw.js` runs in a worker and adds only `self.AppKitSW`). See `docs/pwa-bars.md` for how the bars work and what the kit cannot fix. Open `demo/index.html` for a demo page, and `demo/design.html` for the design system. `demo/sw/` is a small runnable service worker demo (`node demo/sw/serve.mjs`). `demo/native/` shows the native feel pieces (serve the repo root and open `/demo/native/`). `demo/gestures/` shows swipe to dismiss and paste an image (serve the repo root and open `/demo/gestures/`). `tests/helpers/playwright.mjs` has Playwright helpers for app UI tests; it is not synced (copy it, see `docs/gestures.md`).
 
 ## Design
 

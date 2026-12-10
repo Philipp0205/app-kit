@@ -11,6 +11,15 @@ Minor and additive: reusable pieces from free-now, plus the pull-to-refresh hold
 - Docs: `docs/native-feel.md` and `README.md` (`minMs`). A string tab icon is set as text, so an inline SVG markup string shows as text. Pass inline SVG icons as DOM nodes. `AppKit.tabbar` is unchanged.
 - Tests: hold, `minMs` and CSS tests in `tests/native.test.mjs`. The pull-to-refresh tests that expected an instant hide now run the hold timer first.
 
+### Free-now extraction, run A (paste image, swipe dismiss, chat links, Playwright helpers)
+
+- `frontend/ak-clipboard.js` (new): `AppKit.clipboardImage(data)` (first image from `files`, then file `items`, else null) and `AppKit.onPasteImage(target, handler, { accept? })` (cancels only an image paste, returns a detach function). Docs: `docs/gestures.md`.
+- `frontend/ak-swipe-dismiss.js` and `.css` (new): `AppKit.swipeDismiss(row, { onDismiss, content, button, threshold, max, remove, focusFallback, onError })` returns `{ dismiss, destroy }`. Touch and pen swipe left, X button for keyboard. Two fixes over the free-now version: after a keyboard dismiss focus goes to the next row's X, else the previous, else `focusFallback` (free-now focused the first X on the page), and a failed `onDismiss` puts the row back and calls `onError` (free-now left it invisible). Reduced motion calls `onDismiss` at once.
+- `frontend/ak-chat-links.js` (new): `AppKit.chatLinks.find(text)` and `.render(el, text)` for http/https links. `AppKit.chat.mount(el, { links: true })` uses it (default off, nothing changes for existing apps). `frontend/ak-chat.css`: link style in bubbles. Docs: `docs/chat.md`.
+- `tests/helpers/playwright.mjs` (new, not synced): `swipeTouch` (Chrome CDP), `pasteImage`, `pasteText`, `contrast`, `parseCss`. No imports, no `package.json`. Docs: `docs/gestures.md`.
+- `demo/gestures/index.html` (new, linked from `demo/index.html`); `demo/chat/index.html` has a "links" toggle.
+- Tests: `tests/clipboard.test.mjs`, `tests/swipe-dismiss.test.mjs`, `tests/chat-links.test.mjs`, `tests/playwright-helpers.test.mjs`, and links cases in `tests/chat.test.mjs`.
+
 ## 0.8.0 (2026-11-21)
 
 Minor and additive: a generic chat module, server and frontend. Nothing is breaking. No existing name, API or token value changes. The kit owns no schema and no routes: the app implements `ChatStore` over its own tables and wires its own routes and membership checks. Guide: `docs/chat.md`.
