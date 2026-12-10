@@ -30,6 +30,9 @@
     <span>Update available</span>
     <button class="ak-btn" id="btn-update" type="button">Update</button>
   </div>
+  <p><label><input type="checkbox" id="auto-reload"> Auto reload (reloads by itself when a new version takes over and you are not typing)</label></p>
+  <p id="waiting-state" hidden>New version waiting</p>
+  <textarea class="ak-input" id="draft" aria-label="Draft" placeholder="Type here: while this has focus, auto reload waits"></textarea>
   <div class="row">
     <button class="ak-btn" id="btn-api" type="button">fetch /api/time</button>
     <button class="ak-btn" id="btn-vendor" type="button">fetch /vendor/blob.bin</button>

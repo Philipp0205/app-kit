@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-visual">
+<title>app-kit keyboard demo</title>
+<meta name="color-scheme" content="dark light">
+<link rel="stylesheet" href="../../frontend/ak-tokens.css">
+<link rel="stylesheet" href="../../frontend/ak-components.css">
+<link rel="stylesheet" href="../../frontend/app-kit.css">
+<link rel="stylesheet" href="../../frontend/ak-keyboard.css">
+<style>
+  body { margin: 0; background: var(--ak-bg); color: var(--ak-text); font-family: var(--ak-font); }
+  main { max-width: var(--ak-phone); margin: 0 auto; padding: var(--ak-s3) var(--ak-s4) 180px; }
+  h1 { font-size: var(--ak-fs-xl); margin: 0 0 var(--ak-s2); }
+  p { color: var(--ak-muted); font-size: var(--ak-fs-md); }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { padding: var(--ak-s3); margin-bottom: var(--ak-s2); border-radius: var(--ak-radius-lg); background: var(--ak-surface-2); }
+  output { display: block; padding: var(--ak-s2) var(--ak-s3); border-radius: var(--ak-radius-md); background: var(--ak-surface); font-family: ui-monospace, monospace; font-size: 0.85rem; white-space: pre; }
+  /* The composer sits above the tab bar, and above the keyboard when it is open. */
+  .composer {
+    position: fixed; left: 0; right: 0;
+    bottom: calc(var(--ak-tab, 56px) + var(--ak-safe-bottom, 0px));
+    padding: var(--ak-s2) var(--ak-s4);
+    background: var(--ak-bg);
+    border-top: 1px solid var(--ak-hairline);
+  }
+  html.ak-kb-open .composer { bottom: var(--ak-kb-offset); }
+  .composer .ak-input { width: 100%; box-sizing: border-box; font-size: max(16px, var(--ak-fs-lg)); }
+</style>
+<script>
+  (function () {
+    var m = /[?&]scheme=(dark|light)\b/.exec(location.search);
+    if (m) { document.documentElement.setAttribute('data-ak-scheme', m[1]); }
+  })();
+</script>
+</head>
+<body>
+<main>
+  <h1>Keyboard</h1>
+  <p>Focus the field at the bottom on a phone. The tab bar hides and the composer rises above the keyboard. On a desktop, use Chrome device emulation or a Playwright run with a small viewport: a page cannot fake a keyboard.</p>
+  <output id="vars">-</output>
+  <ul id="list"></ul>
+</main>
+<div class="composer"><input class="ak-input" id="field" type="text" aria-label="Message" placeholder="Write a message"></div>
+<nav class="ak-tabbar" id="bar" aria-label="Tabs">
+  <button class="ak-tab" type="button"><span class="ak-tab-label">One</span></button>
+  <button class="ak-tab" type="button"><span class="ak-tab-label">Two</span></button>
+</nav>
+<script src="../../frontend/ak-keyboard.js"></script>
+<script>
+  var list = document.getElementById('list');
+  for (var i = 1; i <= 20; i++) {
+    var li = document.createElement('li');
+    li.textContent = 'Message ' + i;
+    list.appendChild(li);
+  }
+  var out = document.getElementById('vars');
+  var kb = AppKit.keyboard.start();
+  function show() {
+    var s = document.documentElement.style;
+    out.textContent = '--ak-kb-offset: ' + s.getPropertyValue('--ak-kb-offset') +
+      '\n--ak-vv-height: ' + s.getPropertyValue('--ak-vv-height') +
+      '\n--ak-vv-top: ' + s.getPropertyValue('--ak-vv-top') +
+      '\nak-kb-open: ' + AppKit.keyboard.isOpenNow();
+  }
+  setInterval(show, 250);
+  show();
+</script>
+</body>
+</html>

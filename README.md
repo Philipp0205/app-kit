@@ -29,7 +29,7 @@ Apps pin a released git tag, not a branch tip.
 | `ak-nav.js` | `AppKit.nav.syncOverlayHistory`: Back closes the top overlay instead of leaving the app. |
 | `ak-whats-new.js` | `AppKit.whatsNew`: pure helpers for a "what's new" list (`validId`, `normalizeEntries`, `latestId`, `unseenEntries`, `formatEntryDate`, `newerSeen`). No DOM. The entry schema is in `docs/whats-new.md`. |
 | `ak-sw.js` | `AppKitSW.setup`: the service worker, loaded with `importScripts` from the app's own `sw.js`. A worker script, not a page script. Adds only `self.AppKitSW`. |
-| `ak-sw-register.js` | `AppKit.sw.register` and `AppKit.sw.applyUpdate`: registers the worker and reports a waiting update. |
+| `ak-sw-register.js` | `AppKit.sw.register` and `AppKit.sw.applyUpdate`: registers the worker and reports a waiting update. Opt-in `AppKit.sw.autoReload` (update check, safe reload, `holdReload`) and `AppKit.sw.isTypingTarget`. Guide: `docs/service-worker.md`. |
 | `ak-native.css` | Opt-in native feel under `html.ak-native`: touch feel, glass navbar and tab bar, large title, system font, pull to refresh indicator, page slide, skeleton classes. |
 | `ak-native.js` | `AppKit.largeTitle`, `AppKit.scroll.memory` and `.toTop`, `AppKit.pullToRefresh`. |
 | `ak-transition.js` | `AppKit.transition.go` (View Transitions with an instant fallback) and `.swipeBack` (edge swipe, installed apps only). |
@@ -39,8 +39,10 @@ Apps pin a released git tag, not a branch tip.
 | `ak-chat-links.js` | `AppKit.chatLinks.find` and `.render` (http/https links in text). `AppKit.chat.mount(el, { links: true })` uses it. Guide: `docs/chat.md`. |
 | `ak-clipboard.js` | `AppKit.clipboardImage(data)` and `AppKit.onPasteImage(target, handler, opts)`: take a pasted image. Guide: `docs/gestures.md`. |
 | `ak-swipe-dismiss.js`, `ak-swipe-dismiss.css` | `AppKit.swipeDismiss(row, { onDismiss, ... })`: swipe a row left to dismiss it, with an X button for keyboard and mouse. Guide: `docs/gestures.md`. |
+| `ak-keyboard.js`, `ak-keyboard.css` | `AppKit.keyboard.start` (soft keyboard: `--ak-kb-offset`, `--ak-vv-height`, `--ak-vv-top`, `html.ak-kb-open`, tab bar hiding, reveal the focused field) and the pure rules `offset`, `isOpen`, `overlapsTabbar`. Guide: `docs/keyboard.md`. |
+| `ak-theme.js` | `AppKit.theme` (`get`, `set`, `apply`, `control`, `configure`): a system / dark / light choice on `html[data-ak-scheme]`. Guide: `docs/theme.md`. |
 
-Each script is a plain IIFE and adds only `window.AppKit` (`ak-sw.js` runs in a worker and adds only `self.AppKitSW`). See `docs/pwa-bars.md` for how the bars work and what the kit cannot fix. Open `demo/index.html` for a demo page, and `demo/design.html` for the design system. `demo/sw/` is a small runnable service worker demo (`node demo/sw/serve.mjs`). `demo/native/` shows the native feel pieces (serve the repo root and open `/demo/native/`). `demo/gestures/` shows swipe to dismiss and paste an image (serve the repo root and open `/demo/gestures/`). `tests/helpers/playwright.mjs` has Playwright helpers for app UI tests; it is not synced (copy it, see `docs/gestures.md`).
+Each script is a plain IIFE and adds only `window.AppKit` (`ak-sw.js` runs in a worker and adds only `self.AppKitSW`). See `docs/pwa-bars.md` for how the bars work and what the kit cannot fix. Open `demo/index.html` for a demo page, and `demo/design.html` for the design system. `demo/sw/` is a small runnable service worker demo (`node demo/sw/serve.mjs`). `demo/native/` shows the native feel pieces (serve the repo root and open `/demo/native/`). `demo/gestures/` shows swipe to dismiss and paste an image (serve the repo root and open `/demo/gestures/`). `demo/keyboard/` shows the keyboard variables and `demo/theme/` the theme control (same way). `tests/helpers/playwright.mjs` has Playwright helpers for app UI tests; it is not synced (copy it, see `docs/gestures.md`).
 
 ## Design
 

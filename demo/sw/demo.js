@@ -4,6 +4,23 @@
   var status = document.getElementById('sw-status');
   var out = document.getElementById('out');
   var banner = document.getElementById('update-banner');
+  var waitingState = document.getElementById('waiting-state');
+  var auto = null;
+
+  // Opt-in: reload by itself once a new worker takes over and nobody is typing.
+  document.getElementById('auto-reload').addEventListener('change', function (event) {
+    if (auto) {
+      auto.stop();
+      auto = null;
+    }
+    if (event.target.checked) {
+      auto = AppKit.sw.autoReload({
+        retryMs: 1000,
+        onWaiting: function () { waitingState.hidden = false; }
+      });
+      auto.checkNow({ force: true });
+    }
+  });
 
   function setStatus(text) {
     status.textContent = 'sw: ' + text;
@@ -18,6 +35,7 @@
     scope: '/',
     onUpdate: function (update) {
       setStatus('update waiting');
+      waitingState.hidden = false;
       banner.hidden = false;
       document.getElementById('btn-update').addEventListener('click', function () {
         update.apply();

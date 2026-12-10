@@ -20,6 +20,14 @@ Minor and additive: reusable pieces from free-now, plus the pull-to-refresh hold
 - `demo/gestures/index.html` (new, linked from `demo/index.html`); `demo/chat/index.html` has a "links" toggle.
 - Tests: `tests/clipboard.test.mjs`, `tests/swipe-dismiss.test.mjs`, `tests/chat-links.test.mjs`, `tests/playwright-helpers.test.mjs`, and links cases in `tests/chat.test.mjs`.
 
+### Free-now extraction, run B (keyboard, update check, theme choice)
+
+- `frontend/ak-keyboard.js` and `.css` (new): `AppKit.keyboard.start({ tabbar, hideTabbar, reveal })` returns `{ stop, refresh }`. Sets `--ak-kb-offset`, `--ak-vv-height`, `--ak-vv-top` and `html.ak-kb-open`, hides `.ak-tabbar` while the keyboard covers it (class `ak-kb-hide-tabbar`), scrolls a covered focused field into view after 400 ms. Pure rules `offset`, `isOpen`, `overlapsTabbar`, and `isOpenNow()`. Free-now's sheet docking and special cases are left out. Docs: `docs/keyboard.md`.
+- `frontend/ak-sw-register.js`: opt-in `AppKit.sw.autoReload({ canReload, checkEveryMs, waitMs, retryMs, onWaiting })` returning `{ checkNow, holdReload, retry, pending, stop }`, and `AppKit.sw.isTypingTarget(node)`. `register` and `applyUpdate` behave as before. Docs: `docs/service-worker.md`.
+- `frontend/ak-theme.js` (new): `AppKit.theme.get/set/apply/control/configure`, a system / dark / light choice on `html[data-ak-scheme]` stored under `ak-theme`, with a three-button `.ak-segment` control. Docs: `docs/theme.md`.
+- `demo/keyboard/index.html` and `demo/theme/index.html` (new, linked from `demo/index.html`); `demo/sw/` has an auto reload toggle and a "new version waiting" state.
+- Tests: `tests/keyboard.test.mjs`, `tests/theme.test.mjs`, and autoReload cases in `tests/sw-register.test.mjs` (the key list check now includes the two new functions).
+
 ## 0.8.0 (2026-11-21)
 
 Minor and additive: a generic chat module, server and frontend. Nothing is breaking. No existing name, API or token value changes. The kit owns no schema and no routes: the app implements `ChatStore` over its own tables and wires its own routes and membership checks. Guide: `docs/chat.md`.
