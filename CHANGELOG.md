@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.9.0 (unreleased)
+## 0.9.0 (2026-12-10)
 
 Minor and additive: reusable pieces from free-now, plus the pull-to-refresh hold from #20. Details below.
 
