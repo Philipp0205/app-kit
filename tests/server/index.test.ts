@@ -33,8 +33,13 @@ test("index.ts re-exports every module's public API", () => {
     // chat
     "createChat", "cleanChatText", "CHAT_TEXT_MAX", "CHAT_THREAD_LIMIT", "CHAT_SQLITE_SCHEMA",
     "createChatPushBatcher", "nextChatPushDelay", "CHAT_PUSH_WINDOW_MS", "CHAT_PUSH_GAP_MS",
+    // push-throttle
+    "createPushThrottle",
   ];
   for (const name of expected) assert.ok(name in kit, `${name} is exported from index.ts`);
+  for (const name of ["createWebPushSender", "createNoopPushSender", "generateVapidKeys"]) {
+    assert.equal(name in kit, false, `${name} stays out of index.ts`);
+  }
 });
 
 test("the kit leaves label formatters out", () => {
@@ -64,8 +69,14 @@ test("server/ uses only node: built-ins, relative .ts imports, and erasable synt
     const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
     for (const match of code.matchAll(/(?:from|import)\s+["']([^"']+)["']/g)) {
       const spec = match[1];
-      const ok = spec.startsWith("node:") || (spec.startsWith("./") && spec.endsWith(".ts"));
+      const ok = spec.startsWith("node:") || (spec.startsWith("./") && spec.endsWith(".ts")) || (file === "web-push.ts" && spec === "web-push");
       assert.ok(ok, `${file}: import "${spec}" must be node: or a relative .ts path`);
+    }
+    // require() calls (and dynamic import()): only server/web-push.ts may load "web-push", nothing else.
+    for (const match of code.matchAll(/\b(?:require|import)\s*\(\s*["']([^"']+)["']\s*\)/g)) {
+      const spec = match[1];
+      const ok = spec.startsWith("node:") || (file === "web-push.ts" && spec === "web-push");
+      assert.ok(ok, `${file}: require("${spec}") is not allowed`);
     }
     assert.equal(/^\s*(export\s+)?(declare\s+)?(const\s+)?enum\s/m.test(code), false, `${file}: enum`);
     assert.equal(/^\s*(export\s+)?(declare\s+)?namespace\s/m.test(code), false, `${file}: namespace`);

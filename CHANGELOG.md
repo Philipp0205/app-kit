@@ -28,6 +28,15 @@ Minor and additive: reusable pieces from free-now, plus the pull-to-refresh hold
 - `demo/keyboard/index.html` and `demo/theme/index.html` (new, linked from `demo/index.html`); `demo/sw/` has an auto reload toggle and a "new version waiting" state.
 - Tests: `tests/keyboard.test.mjs`, `tests/theme.test.mjs`, and autoReload cases in `tests/sw-register.test.mjs` (the key list check now includes the two new functions).
 
+### Free-now extraction, run C (push worker, tray, server throttle and sender)
+
+- `frontend/ak-sw-push.js` (new, worker file): `AppKitSW.push({ fallback, icon, badge, ackUrl, renotify })` adds the `push` and `notificationclick` listeners: JSON payload with fallback, delivered notifications with the same tag closed first, badge synced to the delivered count, ack POST with retries after 1 s, 3 s and 9 s (network error or 5xx, never 4xx, never rejects), click closes same-url notifications and focuses, navigates or opens a window. Adds only `self.AppKitSW.push`; `AppKitSW.setup` is unchanged.
+- `frontend/ak-tray.js` (new): `AppKit.tray.clean()` and `AppKit.tray.start()` close delivered notifications and clear the badge when the app comes to the front, only with granted permission, never asking.
+- `server/push-throttle.ts` (new): `createPushThrottle({ collapseMs, maxPerHour, capWindowMs, criticalKinds })` returns `{ check }`. Free-now's hangry-specific critical kinds, its global throttle and the `PUSH_THROTTLE=off` switch are not carried over. Re-exported from `server/index.ts`.
+- `server/web-push.ts` (new): `createWebPushSender`, `createNoopPushSender`, `generateVapidKeys`, with defaults `ttl` 86400 and urgency `normal` (apps pass their own). **Dependency note:** this is the only kit file that loads a package, `web-push`. Apps that use it add `web-push` to their own `package.json`; the kit still has none. The package loads lazily, so importing the file works without it. Not re-exported from `index.ts`: import `./app-kit/web-push.ts` directly.
+- Docs: new `docs/push.md`, `docs/service-worker.md` (push and tray section), `README.md`, `server/README.md`.
+- Tests: `tests/sw-push.test.mjs`, `tests/tray.test.mjs`, `tests/server/push-throttle.test.ts`, `tests/server/web-push.test.ts`. `tests/server/index.test.ts` now allows exactly `server/web-push.ts` to load `web-push` and no other file.
+
 ## 0.8.0 (2026-11-21)
 
 Minor and additive: a generic chat module, server and frontend. Nothing is breaking. No existing name, API or token value changes. The kit owns no schema and no routes: the app implements `ChatStore` over its own tables and wires its own routes and membership checks. Guide: `docs/chat.md`.

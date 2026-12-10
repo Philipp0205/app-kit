@@ -41,8 +41,10 @@ Apps pin a released git tag, not a branch tip.
 | `ak-swipe-dismiss.js`, `ak-swipe-dismiss.css` | `AppKit.swipeDismiss(row, { onDismiss, ... })`: swipe a row left to dismiss it, with an X button for keyboard and mouse. Guide: `docs/gestures.md`. |
 | `ak-keyboard.js`, `ak-keyboard.css` | `AppKit.keyboard.start` (soft keyboard: `--ak-kb-offset`, `--ak-vv-height`, `--ak-vv-top`, `html.ak-kb-open`, tab bar hiding, reveal the focused field) and the pure rules `offset`, `isOpen`, `overlapsTabbar`. Guide: `docs/keyboard.md`. |
 | `ak-theme.js` | `AppKit.theme` (`get`, `set`, `apply`, `control`, `configure`): a system / dark / light choice on `html[data-ak-scheme]`. Guide: `docs/theme.md`. |
+| `ak-sw-push.js` | `AppKitSW.push`: `push` and `notificationclick` handling for the app's `sw.js` (show, tag collapsing, badge, ack with retries). A worker script, adds only `self.AppKitSW.push`. Guide: `docs/push.md`. |
+| `ak-tray.js` | `AppKit.tray.clean` and `.start`: close delivered notifications and clear the badge when the app comes to the front. Guide: `docs/push.md`. |
 
-Each script is a plain IIFE and adds only `window.AppKit` (`ak-sw.js` runs in a worker and adds only `self.AppKitSW`). See `docs/pwa-bars.md` for how the bars work and what the kit cannot fix. Open `demo/index.html` for a demo page, and `demo/design.html` for the design system. `demo/sw/` is a small runnable service worker demo (`node demo/sw/serve.mjs`). `demo/native/` shows the native feel pieces (serve the repo root and open `/demo/native/`). `demo/gestures/` shows swipe to dismiss and paste an image (serve the repo root and open `/demo/gestures/`). `demo/keyboard/` shows the keyboard variables and `demo/theme/` the theme control (same way). `tests/helpers/playwright.mjs` has Playwright helpers for app UI tests; it is not synced (copy it, see `docs/gestures.md`).
+Each script is a plain IIFE and adds only `window.AppKit` (`ak-sw.js` and `ak-sw-push.js` run in a worker and add only `self.AppKitSW`). See `docs/pwa-bars.md` for how the bars work and what the kit cannot fix. Open `demo/index.html` for a demo page, and `demo/design.html` for the design system. `demo/sw/` is a small runnable service worker demo (`node demo/sw/serve.mjs`). `demo/native/` shows the native feel pieces (serve the repo root and open `/demo/native/`). `demo/gestures/` shows swipe to dismiss and paste an image (serve the repo root and open `/demo/gestures/`). `demo/keyboard/` shows the keyboard variables and `demo/theme/` the theme control (same way). `tests/helpers/playwright.mjs` has Playwright helpers for app UI tests; it is not synced (copy it, see `docs/gestures.md`).
 
 ## Design
 
@@ -125,7 +127,7 @@ Opt-in pieces that make an installed app behave more like a phone app: page tran
 
 ## Server modules (TS)
 
-`server/` holds the plumbing Hangry (free-now) and Loan some (loaner) both wrote by hand. It is TypeScript on `node:` built-ins only: no `package.json`, no dependencies, no build step. The apps keep their own route tables. The kit has no router and no request wrapper that swallows your routing.
+`server/` holds the plumbing Hangry (free-now) and Loan some (loaner) both wrote by hand. It is TypeScript on `node:` built-ins only: no `package.json`, no dependencies, no build step (one exception: `web-push.ts` loads the `web-push` package, which an app that uses it adds to its own `package.json`). The apps keep their own route tables. The kit has no router and no request wrapper that swallows your routing.
 
 | Module | One line |
 | --- | --- |
@@ -138,6 +140,8 @@ Opt-in pieces that make an installed app behave more like a phone app: page tran
 | `health.ts` | `healthHandler`: `GET /api/health` is `{"ok":true}`, other methods 405, other paths untouched. |
 | `shutdown.ts` | `installGracefulShutdown`: closes the server on SIGTERM and SIGINT, force-exits after 8 s, runs your `onClose` once. |
 | `chat.ts` | `createChat` (post, thread, mark read, unread counts, mute over your `ChatStore`), `cleanChatText`, `createChatPushBatcher` and `CHAT_SQLITE_SCHEMA`. Guide: `docs/chat.md`. |
+| `push-throttle.ts` | `createPushThrottle`: collapse the same `kind:refId` and cap pushes per user per hour, with your own `criticalKinds`. Guide: `docs/push.md`. |
+| `web-push.ts` | `createWebPushSender`, `createNoopPushSender`, `generateVapidKeys`. The one module that loads a package (`web-push`, add it to your own `package.json`). Not in `index.ts`: import it directly. Guide: `docs/push.md`. |
 
 Full export list: `server/README.md`. The Java side of the same rules (limiter, client key, health, error JSON, security headers) is in `docs/java-conventions.md`.
 

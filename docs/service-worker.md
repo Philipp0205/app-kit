@@ -2,7 +2,7 @@
 
 The kit ships one reusable service worker script, a page-side helper that reports updates, and a script that writes `manifest.webmanifest`. They replace the hand-written `sw.js` each app kept, with its hand-versioned cache name. The behaviour follows page-match's worker: network-first shell, cache-first vendor files, `/api/` never touched, no automatic `skipWaiting`.
 
-Zero dependencies, plain JS, no build step. Push is not part of this (planned for a later release). Apps add their own `push` and `notificationclick` listeners.
+Zero dependencies, plain JS, no build step. Push is opt-in and separate: `ak-sw-push.js` (`AppKitSW.push`) in the worker and `ak-tray.js` (`AppKit.tray`) in the page, see "Push and tray" below and `docs/push.md`.
 
 ## Adopt it
 
@@ -132,9 +132,18 @@ It returns `{ checkNow({ force }), holdReload(), retry(), pending, stop }`.
 - Large vendor files (for example OCR data of several MB): not in `shell`, which would block the install. Use a `runtime` rule, so they are fetched on first use and then kept.
 - 206 range responses: the worker ignores `Range` requests and never stores a 206.
 
+## Push and tray
+
+    importScripts('/app-kit/ak-sw.js');
+    importScripts('/app-kit/ak-sw-push.js');
+    AppKitSW.push({ fallback: { title: 'My app', body: '', url: '/', tag: 'app' }, icon: '/icons/icon-192.png', ackUrl: '/api/push/ack' });
+    AppKitSW.setup({ version: 'v1', prefix: 'loaner', shell: ['/'] });
+
+`AppKitSW.push` adds the `push` and `notificationclick` listeners (show, collapse by tag, badge, ack with retries, focus or open a window). In the page, `AppKit.tray.start()` closes delivered notifications and clears the badge whenever the app comes to the front. Both are opt-in and independent of `setup`. Options, retry rules and the server side (throttle, `web-push` sender and its dependency note): `docs/push.md`.
+
 ## Your own listeners
 
-Push is app-owned until the kit has it: add your own `push` and `notificationclick` listeners in `sw.js`. For a `fetch` listener of your own that should answer first, register it before calling `setup()`. The kit's listener then sees an event that is already answered, and its `respondWith` error is caught.
+For other listeners, or a `fetch` listener of your own that should answer first, register it before calling `setup()`. The kit's listener then sees an event that is already answered, and its `respondWith` error is caught.
 
     importScripts('/app-kit/ak-sw.js');
     self.addEventListener('push', function (event) { /* ... */ });
