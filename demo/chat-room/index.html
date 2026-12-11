@@ -66,7 +66,8 @@
     row('m3', 'u-ana', 'Ana', 'I can drive.', NOW - 40 * MIN),
     row('m4', 'u-ana', 'Ana', 'Leaving at 9, route: https://example.com/lake', NOW - 39 * MIN),
     row('m5', ME, 'Me', 'Yes! What time?', NOW - 30 * MIN, { replyTo: { id: 'm1', userId: 'u-ana', name: 'Ana', snippet: 'Anyone up for the lake on Saturday?', deleted: false } }),
-    row('m6', 'u-ben', 'Ben', 'Great. <b>Not bold</b>, just text.', NOW - 10 * MIN)
+    row('m6', 'u-ben', 'Ben', 'Great. <b>Not bold</b>, just text.', NOW - 10 * MIN),
+    row('m7', 'u-ana', 'Ana', '@Ben can you bring the tent? @Me and @Cy Young: snacks.', NOW - 5 * MIN)
   ];
   rows[2].reactions = [{ emoji: QUICK[0], count: 2, mine: false }, { emoji: QUICK[5], count: 1, mine: true }];
 
@@ -76,6 +77,8 @@
   AppKit.chatRoom.mount(document.getElementById('room'), {
     meId: ME,
     poll: false,
+    // Order sets the colors: Ana first, then Ben, Me. Type @ in the composer to pick a member.
+    members: [{ id: 'u-ana', name: 'Ana' }, { id: 'u-ben', name: 'Ben' }, { id: ME, name: 'Me' }, { id: 'u-cy', name: 'Cy Young' }],
     load: function () { return Promise.resolve({ messages: rows.map(function (r) { return Object.assign({}, r); }) }); },
     send: function (text, extra) {
       seq += 1;

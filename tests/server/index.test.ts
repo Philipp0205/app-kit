@@ -38,6 +38,7 @@ test("index.ts re-exports every module's public API", () => {
     // chat-room
     "CHAT_ROOM_REACTIONS", "QUOTE_MAX", "isAllowedReaction", "planReaction", "summarizeReactions",
     "snippetOf", "quoteOf", "checkEdit", "checkDelete", "checkReact",
+    "findMentions", "mentionedIds",
     // images
     "sniffImage", "createImageStore",
   ];

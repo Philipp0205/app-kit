@@ -1,8 +1,29 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  CHAT_ROOM_REACTIONS, QUOTE_MAX, checkDelete, checkEdit, checkReact, isAllowedReaction, planReaction, quoteOf, snippetOf, summarizeReactions,
+  CHAT_ROOM_REACTIONS, QUOTE_MAX, checkDelete, checkEdit, checkReact, findMentions, isAllowedReaction, mentionedIds, planReaction, quoteOf, snippetOf, summarizeReactions,
 } from "../../server/chat-room.ts";
+
+const PEOPLE = [{ id: "u1", name: "Alex" }, { id: "u2", name: "Alexandra" }, { id: "u3", name: "Ada Lovelace" }, { id: "u4", name: "Bea" }];
+
+test("mentions: findMentions follows the @ rules", () => {
+  const names = PEOPLE.map((p) => p.name);
+  const found = (text: string) => findMentions(text, names).map((h) => text.slice(h.start, h.end));
+  assert.deepEqual(found("@Alexandra and @alex"), ["@Alexandra", "@alex"]);
+  assert.deepEqual(found("hi @Ada Lovelace!"), ["@Ada Lovelace"]);
+  assert.deepEqual(found("mail@bea.test @Bea, @Bea2 @bea"), ["@Bea", "@bea"]);
+  assert.deepEqual(found("@@Alex @"), ["@Alex"]);
+  assert.deepEqual(found("(@Alexandra) @Alexander"), ["@Alexandra"]);
+  assert.equal(findMentions("@Alex", names)[0]?.name, "Alex");
+});
+
+test("mentions: mentionedIds leaves out the sender, unknown names and repeats", () => {
+  assert.deepEqual(mentionedIds("@Bea @Alex @bea @Zed", PEOPLE, "u9"), ["u1", "u4"], "member order, once each, Zed ignored");
+  assert.deepEqual(mentionedIds("@Alex @Bea", PEOPLE, "u1"), ["u4"], "the sender is excluded");
+  assert.deepEqual(mentionedIds("@Alexandra", PEOPLE, "u9"), ["u2"], "the longest name wins");
+  assert.deepEqual(mentionedIds("mail@bea.test", PEOPLE, "u9"), []);
+  assert.deepEqual(mentionedIds("@Bea", [], "u9"), [], "only the members passed in");
+});
 
 test("rules: the seven quick reactions are the only ones allowed", () => {
   assert.deepEqual([...CHAT_ROOM_REACTIONS], ["👍", "❤️", "😂", "😮", "😢", "🔥", "😍"]);
