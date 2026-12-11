@@ -71,9 +71,46 @@ class FakeNode {
     }
   }
   get style() {
-    if (!this._style) this._style = {};
+    if (!this._style) {
+      var style = {};
+      Object.defineProperty(style, 'setProperty', { value: function (k, v) { style[k] = String(v); }, writable: true, configurable: true });
+      Object.defineProperty(style, 'getPropertyValue', { value: function (k) { return style[k] === undefined ? '' : style[k]; }, writable: true, configurable: true });
+      this._style = style;
+    }
     return this._style;
   }
+  get parentElement() { return this.parentNode; }
+  set classList(value) { Object.defineProperty(this, 'classList', { value: value, writable: true, configurable: true }); }
+  get classList() {
+    var self = this;
+    var names = function () { return self.className.split(/\s+/).filter(Boolean); };
+    return {
+      add: function (n) { if (names().indexOf(n) < 0) self.className = names().concat(n).join(' '); },
+      remove: function (n) { self.className = names().filter(function (x) { return x !== n; }).join(' '); },
+      contains: function (n) { return names().indexOf(n) >= 0; },
+      toggle: function (n, force) {
+        var on = force === undefined ? names().indexOf(n) < 0 : !!force;
+        if (on) this.add(n); else this.remove(n);
+        return on;
+      }
+    };
+  }
+  closest(selector) {
+    for (var node = this; node && node.nodeType === 1; node = node.parentNode) {
+      if (node.matches(selector)) return node;
+    }
+    return null;
+  }
+  after(node) {
+    if (this.parentNode) this.parentNode.insertBefore(node, this.parentNode.childNodes[this.parentNode.childNodes.indexOf(this) + 1] || null);
+  }
+  replaceChildren() {
+    var self = this;
+    this.childNodes.slice().forEach(function (n) { self.removeChild(n); });
+    Array.prototype.forEach.call(arguments, function (n) { self.appendChild(n); });
+  }
+  scrollIntoView(options) { this.scrolledIntoView = options || true; }
+  setSelectionRange() {}
   remove() { if (this.parentNode) this.parentNode.removeChild(this); }
   focus(options) { this.focused = true; this.focusOptions = options; }
   select() { this.selected = true; }

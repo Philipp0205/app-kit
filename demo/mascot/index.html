@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>app-kit mascot demo</title>
+<meta name="color-scheme" content="dark light">
+<link rel="stylesheet" href="../../frontend/ak-tokens.css">
+<link rel="stylesheet" href="../../frontend/ak-components.css">
+<link rel="stylesheet" href="../../frontend/app-kit.css">
+<link rel="stylesheet" href="../../frontend/ak-mascot.css">
+<style>
+  body {
+    max-width: var(--ak-phone);
+    margin: 0 auto;
+    padding: calc(var(--ak-s4) + var(--ak-safe-top)) var(--ak-s4) var(--ak-s4);
+    background: var(--ak-bg);
+    color: var(--ak-text);
+    font-family: var(--ak-font);
+  }
+  h1 { margin: 0 0 var(--ak-s3); font-size: var(--ak-fs-xl); }
+  .talk { display: flex; align-items: center; gap: 12px; margin: var(--ak-s4) 0; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; margin: var(--ak-s4) 0; }
+  .controls button, .controls label { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border: 1px solid var(--ak-hairline); border-radius: 12px; background: var(--ak-surface); color: var(--ak-text); font: inherit; }
+  output { display: block; color: var(--ak-muted); }
+</style>
+<script>
+  // ?scheme=dark or ?scheme=light forces a scheme (see the top of ak-tokens.css). Without it the phone decides.
+  (function () {
+    var m = /[?&]scheme=(dark|light)\b/.exec(location.search);
+    if (m) { document.documentElement.setAttribute('data-ak-scheme', m[1]); }
+  })();
+</script>
+</head>
+<body>
+<h1>Mascot</h1>
+<p>Tap it to wobble, hold it to pet, press and drag to make it look.</p>
+<div class="talk" id="row"><button type="button" id="mascot" aria-label="Helper"></button></div>
+<div class="controls">
+  <button type="button" data-mood="happy">happy</button>
+  <button type="button" data-mood="excited">excited</button>
+  <button type="button" data-mood="sleepy">sleepy</button>
+  <button type="button" data-mood="sad">sad</button>
+  <button type="button" id="say">say something</button>
+  <label><input type="checkbox" id="still"> reduced motion</label>
+</div>
+<output id="log">-</output>
+
+<script src="../../frontend/ak-mascot.js"></script>
+<script>
+  // A neutral art: a round face. The face layers carry the class ak-m plus their own class (docs/mascot.md).
+  var ART =
+    '<svg viewBox="0 0 100 100" aria-hidden="true">' +
+    '<circle cx="50" cy="50" r="44" fill="#f2c14e"/>' +
+    '<g class="ak-m ak-m-eyes-open" fill="#222"><circle cx="35" cy="42" r="6" fill="#fff"/><circle cx="65" cy="42" r="6" fill="#fff"/>' +
+    '<g class="ak-m-pupils"><circle cx="35" cy="42" r="3"/><circle cx="65" cy="42" r="3"/></g></g>' +
+    '<g class="ak-m ak-m-eyes-big" fill="#222"><circle cx="35" cy="42" r="8"/><circle cx="65" cy="42" r="8"/></g>' +
+    '<g class="ak-m ak-m-eyes-closed" stroke="#222" stroke-width="3" stroke-linecap="round" fill="none"><path d="M28 43q7 5 14 0M58 43q7 5 14 0"/></g>' +
+    '<g class="ak-m ak-m-brows-sad" stroke="#222" stroke-width="3" stroke-linecap="round" fill="none"><path d="M27 30l14 4M73 30l-14 4"/></g>' +
+    '<g class="ak-m ak-m-tear"><path d="M66 52q4 6 0 9q-4-3 0-9z" fill="#5aa9e6"/></g>' +
+    '<g class="ak-m ak-m-mouth-smile" stroke="#222" stroke-width="3" stroke-linecap="round" fill="none"><path d="M35 62q15 12 30 0"/></g>' +
+    '<g class="ak-m ak-m-mouth-wide"><path d="M33 60q17 22 34 0z" fill="#222"/></g>' +
+    '<g class="ak-m ak-m-mouth-sad" stroke="#222" stroke-width="3" stroke-linecap="round" fill="none"><path d="M36 72q14-10 28 0"/></g>' +
+    '</svg>';
+
+  var log = document.getElementById('log');
+  var mascot = null;
+  var lines = ['You have two things to do', 'Someone asked for a ladder', 'Good morning'];
+  var next = 0;
+
+  function say() {
+    var text = lines[next % lines.length];
+    next += 1;
+    mascot.setMood('excited');
+    mascot.say({
+      text: text,
+      more: next % 2 ? '+1 more' : '',
+      dismissLabel: 'Hide',
+      onTap: function () { log.textContent = 'tapped: ' + text; },
+      onDismiss: function () { log.textContent = 'dismissed: ' + text; mascot.say(null); mascot.setMood('happy'); }
+    });
+  }
+
+  function mountMascot(still) {
+    if (mascot) { mascot.destroy(); }
+    mascot = AppKit.mascot.mount(document.getElementById('mascot'), { art: ART, reducedMotion: still });
+    // mount adds ak-mascot-still only; clear it when the box is off so the demo can switch back.
+    if (!still) { document.getElementById('mascot').classList.remove('ak-mascot-still'); }
+  }
+
+  var still = document.getElementById('still');
+  still.addEventListener('change', function () { mountMascot(still.checked); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-mood]'), function (b) {
+    b.addEventListener('click', function () { mascot.setMood(b.getAttribute('data-mood')); });
+  });
+  document.getElementById('say').addEventListener('click', say);
+  mountMascot(false);
+</script>
+</body>
+</html>

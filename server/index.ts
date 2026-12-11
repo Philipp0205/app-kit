@@ -15,3 +15,4 @@ export * from "./chat.ts";
 // web-push.ts is not re-exported: it may load the "web-push" package. Import it directly.
 export * from "./push-throttle.ts";
 export * from "./images.ts";
+export * from "./chat-room.ts";

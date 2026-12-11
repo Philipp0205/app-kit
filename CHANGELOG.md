@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.10.0 (unreleased)
+
+Minor and additive: the chat room and the mascot, staged and tested in Boxophil. Nothing is breaking. `AppKit.chat` (`ak-chat.js`) and `server/chat.ts` are unchanged. The kit owns no routes, no schema and no art: the app wires its own routes, storage and permission checks, and brings its own mascot SVG.
+
+### Chat room
+
+- `frontend/ak-chat-room.js` and `frontend/ak-chat-room.css` (new): `AppKit.chatRoom.mount(el, { meId, load, send, react?, edit?, remove?, markRead?, poll?, pollMs?, maxLength?, formatTime?, copy? })` returns `{ refresh, destroy }`, and `AppKit.chatRoom.pure` (`REACTIONS`, `COLORS`, `colorFor`, `dayKey`, `dayLabel`, `needsDayLine`, `isGrouped`, `toggleReaction`, `snippet`, `swipeReady`, `movedTooFar`, `enterSends`). Rows with a coloured bar and name, grouping, day lines, seven quick reactions (long press or hover button, pills that toggle), swipe or button reply with a quote, edit, delete, copy, pending and failed messages with retry. English default copy, every string overridable through `copy`. Kit tokens only (`--ak-*`). Text is set with `textContent` (links through `AppKit.chatLinks` when loaded).
+- `server/chat-room.ts` (new): `CHAT_ROOM_REACTIONS`, `isAllowedReaction`, `planReaction`, `summarizeReactions`, `snippetOf`, `QUOTE_MAX`, `quoteOf`, `checkEdit`, `checkDelete`, `checkReact`, and the types `ReactionSummary`, `Quote`, `Refusal`. Storage-free. Re-exported from `server/index.ts`.
+- Docs: `docs/chat-room.md` (what is in and out, the options, the server rules, suggested SQLite tables), `README.md`, `server/README.md`. `demo/chat-room/index.html` (new, linked from `demo/index.html`).
+- Tests: `tests/chat-room.test.mjs`, `tests/server/chat-room.test.ts`, and the new exports in `tests/server/index.test.ts`.
+
+### Mascot
+
+- `frontend/ak-mascot.js` and `frontend/ak-mascot.css` (new): `AppKit.mascot.mount(button, { art, mood?, reducedMotion? })` returns `{ setMood, say, destroy }`, and `AppKit.mascot.pure` (`isNight`, `moodFor`, `faceFor`, `pickBubble`, `readDismissed`, `addDismissed`). A face that blinks, follows a finger, wobbles on a tap and can be petted, with moods happy, excited, sleepy and sad and a speech bubble (`aria-live="polite"`, `onTap`, `onDismiss`). Reduced motion (option or phone setting) turns off blinking, wobble, pet and eye movement. No art and no strings in the kit: the app passes an SVG with the face layer classes.
+- Docs: `docs/mascot.md` (API, the art contract, the bubble, reduced motion), `README.md`. `demo/mascot/index.html` (new, with a neutral round-face art, linked from `demo/index.html`).
+- Tests: `tests/mascot.test.mjs`.
+
+### Test helper
+
+- `tests/helpers/fake-dom.mjs`: nodes gain `classList`, `closest`, `after`, `replaceChildren`, `parentElement`, `scrollIntoView`, `setSelectionRange`, and `style.setProperty` and `getPropertyValue`. Nothing existing changes. The new tests need them.
+
 ## 0.9.0 (2026-12-10)
 
 Minor and additive: reusable pieces from free-now, plus the pull-to-refresh hold from #20. Details below.

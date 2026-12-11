@@ -35,6 +35,9 @@ test("index.ts re-exports every module's public API", () => {
     "createChatPushBatcher", "nextChatPushDelay", "CHAT_PUSH_WINDOW_MS", "CHAT_PUSH_GAP_MS",
     // push-throttle
     "createPushThrottle",
+    // chat-room
+    "CHAT_ROOM_REACTIONS", "QUOTE_MAX", "isAllowedReaction", "planReaction", "summarizeReactions",
+    "snippetOf", "quoteOf", "checkEdit", "checkDelete", "checkReact",
     // images
     "sniffImage", "createImageStore",
   ];
