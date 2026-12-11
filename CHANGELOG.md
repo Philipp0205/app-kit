@@ -2,7 +2,7 @@
 
 ## 0.10.0 (unreleased)
 
-Minor and additive: the chat room and the mascot, staged and tested in Boxophil. Nothing is breaking. `AppKit.chat` (`ak-chat.js`) and `server/chat.ts` are unchanged. The kit owns no routes, no schema and no art: the app wires its own routes, storage and permission checks, and brings its own mascot SVG.
+Minor and additive: the chat room, the mascot and the offline modules, staged and tested in Boxophil. Nothing is breaking. `AppKit.chat` (`ak-chat.js`) and `server/chat.ts` are unchanged. The kit owns no routes, no schema and no art: the app wires its own routes, storage and permission checks, and brings its own mascot SVG.
 
 ### Chat room
 
@@ -17,6 +17,13 @@ Minor and additive: the chat room and the mascot, staged and tested in Boxophil.
 - `frontend/ak-mascot.js` and `frontend/ak-mascot.css` (new): `AppKit.mascot.mount(button, { art, mood?, reducedMotion? })` returns `{ setMood, say, destroy }`, and `AppKit.mascot.pure` (`isNight`, `moodFor`, `faceFor`, `pickBubble`, `readDismissed`, `addDismissed`). A face that blinks, follows a finger, wobbles on a tap and can be petted, with moods happy, excited, sleepy and sad and a speech bubble (`aria-live="polite"`, `onTap`, `onDismiss`). Reduced motion (option or phone setting) turns off blinking, wobble, pet and eye movement. No art and no strings in the kit: the app passes an SVG with the face layer classes.
 - Docs: `docs/mascot.md` (API, the art contract, the bubble, reduced motion), `README.md`. `demo/mascot/index.html` (new, with a neutral round-face art, linked from `demo/index.html`).
 - Tests: `tests/mascot.test.mjs`.
+
+### Offline
+
+- `frontend/ak-offline.js` (new): `AppKit.offline` with `store(dbName, names)` (IndexedDB key-value, resolves `null` or `[]` instead of throwing), `memoryStore()`, `net` and `createNet()` (online state), `outbox({ store, send, classify?, onConflict?, onDrained?, name?, net?, delays?, intervalMs? })` returning `{ add, list, count, drain, start, stop, on }`, and `AppKit.offline.pure` (`classify`, `delayFor`, `nextSeq`). Writes keep their order, each with its own idempotency key that a retry reuses. Retries after 5 s, 15 s, then 60 s. A conflict drops the record and calls `onConflict`. One drain at a time. No routes, no server dedupe and no response overlay: the app owns which writes may queue, how to show them before they sync, and the server side.
+- `frontend/ak-offline-status.js` and `frontend/ak-offline-status.css` (new): `AppKit.offlineStatus.mount({ outbox, net, parent?, copy?, syncedMs? })` returns `{ destroy }`, and `AppKit.offlineStatus.pure.textFor`. A calm pill (`role="status"`) with the offline state, the pending count and a short "synced" message. English default copy, overridable through `copy`.
+- Docs: `docs/offline.md` (what is in and out, the API, the record shape, retries and conflicts, the `Idempotency-Key` contract for the server with a suggested SQLite table, how it fits with `ak-sw.js` and `AppKit.swr`), `README.md`. `demo/offline/index.html` (new, linked from `demo/index.html`).
+- Tests: `tests/offline.test.mjs`. Staged and tested in Boxophil first.
 
 ### Test helper
 
