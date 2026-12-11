@@ -47,8 +47,10 @@ Apps pin a released git tag, not a branch tip.
 | `ak-photo.js` | `AppKit.photo.shrink(file, opts)` (phone photo to a small WebP or JPEG blob) and `AppKit.photo.fitEdge`. Guide: `docs/images.md`. |
 | `ak-chat-room.js`, `ak-chat-room.css` | `AppKit.chatRoom.mount` (a group chat with reactions, replies, edit and delete) and `AppKit.chatRoom.pure`. Guide: `docs/chat-room.md`. |
 | `ak-mascot.js`, `ak-mascot.css` | `AppKit.mascot.mount(button, { art })` (a mascot with moods and a speech bubble: `setMood`, `say`, `destroy`) and `AppKit.mascot.pure`. You bring the art. Guide: `docs/mascot.md`. |
+| `ak-offline.js` | `AppKit.offline`: `store` (IndexedDB key-value, never throws), `memoryStore`, `net` (online state) and `outbox` (writes kept in order, idempotency keys, retries, conflicts), plus `AppKit.offline.pure`. No routes, no server part. Guide: `docs/offline.md`. |
+| `ak-offline-status.js`, `ak-offline-status.css` | `AppKit.offlineStatus.mount({ outbox, net })`: a calm pill with the offline state and the number of changes waiting to sync. Guide: `docs/offline.md`. |
 
-Each script is a plain IIFE and adds only `window.AppKit` (`ak-sw.js` and `ak-sw-push.js` run in a worker and add only `self.AppKitSW`). See `docs/pwa-bars.md` for how the bars work and what the kit cannot fix. Open `demo/index.html` for a demo page, and `demo/design.html` for the design system. `demo/sw/` is a small runnable service worker demo (`node demo/sw/serve.mjs`). `demo/native/` shows the native feel pieces (serve the repo root and open `/demo/native/`). `demo/gestures/` shows swipe to dismiss and paste an image (serve the repo root and open `/demo/gestures/`). `demo/keyboard/` shows the keyboard variables and `demo/theme/` the theme control (same way). `demo/images/` shows the image cache and photo shrinking. `demo/chat-room/` and `demo/mascot/` show the chat room and the mascot. `tests/helpers/playwright.mjs` has Playwright helpers for app UI tests; it is not synced (copy it, see `docs/gestures.md`).
+Each script is a plain IIFE and adds only `window.AppKit` (`ak-sw.js` and `ak-sw-push.js` run in a worker and add only `self.AppKitSW`). See `docs/pwa-bars.md` for how the bars work and what the kit cannot fix. Open `demo/index.html` for a demo page, and `demo/design.html` for the design system. `demo/sw/` is a small runnable service worker demo (`node demo/sw/serve.mjs`). `demo/native/` shows the native feel pieces (serve the repo root and open `/demo/native/`). `demo/gestures/` shows swipe to dismiss and paste an image (serve the repo root and open `/demo/gestures/`). `demo/keyboard/` shows the keyboard variables and `demo/theme/` the theme control (same way). `demo/images/` shows the image cache and photo shrinking. `demo/chat-room/`, `demo/mascot/` and `demo/offline/` show the chat room, the mascot and the offline outbox. `tests/helpers/playwright.mjs` has Playwright helpers for app UI tests; it is not synced (copy it, see `docs/gestures.md`).
 
 ## Design
 
@@ -337,6 +339,14 @@ Init. Extrablatt skips the bar colour on its e-ink layout:
 Extrablatt has no install prompt today. To add one, include `install-prompt.css` and `install-prompt.js` and call `AppKit.installPrompt.init({ appName: 'Extrablatt' })` the same way as above.
 
 ## API
+
+Offline globals (details in [docs/offline.md](docs/offline.md)):
+
+- `AppKit.offline.store(dbName, names)`: returns `{ get, put, del, all, clear }`, all Promises, `null` or `[]` when IndexedDB is missing. `AppKit.offline.memoryStore()`: the same in memory.
+- `AppKit.offline.net`: `offline()`, `markOnline()`, `markOffline()`, `on(fn)`. `AppKit.offline.createNet()`: a separate state.
+- `AppKit.offline.outbox({ store, send, classify, onConflict, onDrained, name, net, delays, intervalMs })`: returns `{ add, list, count, drain, start, stop, on }`.
+- `AppKit.offline.pure`: `classify`, `delayFor`, `nextSeq`.
+- `AppKit.offlineStatus.mount({ outbox, net, parent, copy, syncedMs })`: returns `{ destroy }`. `AppKit.offlineStatus.pure.textFor(state, copy)`.
 
 Native feel globals (details in [docs/native-feel.md](docs/native-feel.md)):
 

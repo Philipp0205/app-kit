@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>app-kit offline demo</title>
+<meta name="color-scheme" content="dark light">
+<link rel="stylesheet" href="../../frontend/ak-tokens.css">
+<link rel="stylesheet" href="../../frontend/ak-components.css">
+<link rel="stylesheet" href="../../frontend/app-kit.css">
+<link rel="stylesheet" href="../../frontend/ak-offline-status.css">
+<style>
+  body {
+    max-width: var(--ak-phone);
+    margin: 0 auto;
+    padding: calc(var(--ak-s4) + var(--ak-safe-top) + 24px) var(--ak-s4) var(--ak-s4);
+    background: var(--ak-bg);
+    color: var(--ak-text);
+    font-family: var(--ak-font);
+  }
+  h1 { margin: 0 0 var(--ak-s3); font-size: var(--ak-fs-xl); }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; margin: var(--ak-s4) 0; }
+  .controls button, .controls label { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border: 1px solid var(--ak-hairline); border-radius: 12px; background: var(--ak-surface); color: var(--ak-text); font: inherit; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { padding: 10px 12px; border-bottom: 1px solid var(--ak-hairline); }
+  li small { display: block; color: var(--ak-muted); }
+  output { display: block; margin-top: var(--ak-s3); color: var(--ak-muted); }
+</style>
+<script>
+  // ?scheme=dark or ?scheme=light forces a scheme (see the top of ak-tokens.css). Without it the phone decides.
+  (function () {
+    var m = /[?&]scheme=(dark|light)\b/.exec(location.search);
+    if (m) { document.documentElement.setAttribute('data-ak-scheme', m[1]); }
+  })();
+</script>
+</head>
+<body>
+<h1>Offline</h1>
+<p>Add a change. With the network off or the server unreachable it waits in the queue, and goes out in order when both are back.</p>
+<div class="controls">
+  <label><input type="checkbox" id="server" checked> server reachable</label>
+  <label><input type="checkbox" id="network" checked> network</label>
+  <button type="button" id="add">Add change</button>
+</div>
+<ul id="queue" aria-label="Waiting changes"></ul>
+<output id="log">-</output>
+
+<script src="../../frontend/ak-offline.js"></script>
+<script src="../../frontend/ak-offline-status.js"></script>
+<script>
+  var serverEl = document.getElementById('server');
+  var networkEl = document.getElementById('network');
+  var queueEl = document.getElementById('queue');
+  var log = document.getElementById('log');
+  var counter = 0;
+
+  var net = AppKit.offline.createNet();
+
+  // A fake send: no network, no server. It answers 0 when the network is off, 503 when the server is not
+  // reachable, and 200 otherwise. A real app does a fetch and sends record.key as the Idempotency-Key.
+  var box = AppKit.offline.outbox({
+    store: AppKit.offline.memoryStore(),
+    net: net,
+    send: function (record) {
+      return new Promise(function (resolve) {
+        setTimeout(function () {
+          var status = !networkEl.checked ? 0 : !serverEl.checked ? 503 : 200;
+          if (status === 0) { net.markOffline(); } else { net.markOnline(); }
+          resolve(status);
+        }, 300);
+      });
+    },
+    onDrained: function (n) { log.textContent = n + ' change(s) sent'; }
+  });
+
+  AppKit.offlineStatus.mount({ outbox: box, net: net });
+
+  function render() {
+    box.list().then(function (records) {
+      queueEl.textContent = '';
+      records.forEach(function (r) {
+        var li = document.createElement('li');
+        li.textContent = r.body.label;
+        var small = document.createElement('small');
+        small.textContent = 'seq ' + r.seq + ', tries ' + r.tries + ', key ' + r.key.slice(0, 8);
+        li.appendChild(small);
+        queueEl.appendChild(li);
+      });
+    });
+  }
+  box.on(render);
+
+  // The "network" toggle also drives the offline state, as the phone would.
+  networkEl.addEventListener('change', function () {
+    if (networkEl.checked) { net.markOnline(); box.drain(); } else { net.markOffline(); }
+  });
+  serverEl.addEventListener('change', function () { if (serverEl.checked) { box.drain(); } });
+
+  document.getElementById('add').addEventListener('click', function () {
+    counter += 1;
+    box.add({ method: 'POST', path: '/api/items', body: { label: 'Change ' + counter } }).then(function () { box.drain(); });
+  });
+
+  box.start();
+  render();
+</script>
+</body>
+</html>
