@@ -110,7 +110,7 @@ class FakeNode {
     Array.prototype.forEach.call(arguments, function (n) { self.appendChild(n); });
   }
   scrollIntoView(options) { this.scrolledIntoView = options || true; }
-  setSelectionRange() {}
+  setSelectionRange(start, end) { this.selectionStart = start; this.selectionEnd = end; }
   remove() { if (this.parentNode) this.parentNode.removeChild(this); }
   focus(options) { this.focused = true; this.focusOptions = options; }
   select() { this.selected = true; }

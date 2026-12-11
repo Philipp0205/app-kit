@@ -23,6 +23,7 @@ async function setup(options) {
   var o = options || {};
   var env = createEnv({ clipboard: o.clipboard });
   env.load('ak-chat-room.js');
+  if (o.links) env.load('ak-chat-links.js');
   env.window.confirm = function () { calls.confirms += 1; return o.confirm !== false; };
   var host = env.document.createElement('div');
   env.body.appendChild(host);
@@ -435,4 +436,243 @@ test('chatRoom.pure: colours, day lines, grouping, snippet, swipe, long press an
   assert.equal(pure.enterSends(enter, true), false);
   assert.equal(pure.enterSends(Object.assign({}, enter, { shiftKey: true }), false), false);
   assert.equal(pure.enterSends(Object.assign({}, enter, { keyCode: 229 }), false), false);
+});
+
+// ---------- members, colours and mentions ----------
+
+var PEOPLE = [
+  { id: 'me', name: 'Me' }, { id: 'u1', name: 'Ann' }, { id: 'u2', name: 'Ben' }, { id: 'u3', name: 'Ada Lovelace' }
+];
+
+function typeAt(t, text, caret) {
+  var input = t.q('.ak-room-input');
+  input.value = text;
+  input.selectionStart = caret === undefined ? text.length : caret;
+  input.dispatch('input', {});
+}
+
+function key(t, name, extra) {
+  var event = Object.assign({ key: name, prevented: false, preventDefault: function () { this.prevented = true; } }, extra || {});
+  t.q('.ak-room-input').dispatch('keydown', event);
+  return event;
+}
+
+function optionNames(t) {
+  return t.all('.ak-room-mention-option').map(function (o) { return o.textContent; });
+}
+
+test('chatRoom.pure.colorFor: twelve members get twelve different colours, then it wraps', function () {
+  var env = createEnv();
+  env.load('ak-chat-room.js');
+  var pure = env.window.AppKit.chatRoom.pure;
+  var ids = [];
+  for (var i = 0; i < 14; i++) ids.push('p' + i);
+  var colors = ids.map(function (id) { return pure.colorFor(id, ids); });
+  assert.equal(new Set(colors.slice(0, 12)).size, 12);
+  assert.deepEqual(colors.slice(0, 12), Array.from(pure.COLORS));
+  assert.equal(colors[12], colors[0]);
+  assert.equal(colors[13], colors[1]);
+  assert.equal(pure.colorFor('stranger', ids), pure.colorFor('stranger'), 'unknown id falls back to the hash');
+  assert.equal(pure.colorFor('p3'), pure.colorFor('p3', undefined), 'without a list nothing changes');
+});
+
+test('chatRoom colours rows, quotes and the reply preview by member order, and without members as before', async function () {
+  var quote = { id: 'a', userId: 'u2', name: 'Ben', snippet: 'x', deleted: false };
+  var t = await setup({
+    messages: [msg('a', 'u2', 'Ben', 'x'), msg('b', 'u1', 'Ann', 'y', NOW, { replyTo: quote }), msg('c', 'ghost', 'Ghost', 'z')],
+    opts: { members: PEOPLE }
+  });
+  var pure = t.env.window.AppKit.chatRoom.pure;
+  var rows = t.all('.ak-room-msg');
+  assert.equal(rows[0].style['--person'], pure.COLORS[2]);
+  assert.equal(rows[1].style['--person'], pure.COLORS[1]);
+  assert.equal(rows[1].querySelector('.ak-room-quote').style['--quote'], pure.COLORS[2]);
+  assert.equal(rows[2].style['--person'], pure.colorFor('ghost'), 'unknown id keeps the hash');
+  rows[0].querySelector('.ak-room-react-btn').click();
+  t.q('.ak-room-act-reply').click();
+  assert.equal(t.q('.ak-room-reply').style['--person'], pure.COLORS[2]);
+  var plain = await setup({ messages: [msg('a', 'u2', 'Ben', 'x')] });
+  assert.equal(plain.q('.ak-room-msg').style['--person'], pure.colorFor('u2'));
+  assert.equal(plain.q('.ak-room-mentions').hasAttribute('hidden'), true);
+});
+
+test('chatRoom.pure mentions: findMentions, mentionAt, mentionMatches and insertMention', function () {
+  var env = createEnv();
+  env.load('ak-chat-room.js');
+  var pure = env.window.AppKit.chatRoom.pure;
+  var names = ['Alex', 'Alexandra', 'Ada Lovelace', 'Bea'];
+  var found = function (text) { return Array.from(pure.findMentions(text, names).map(function (h) { return text.slice(h.start, h.end); })); };
+  assert.deepEqual(found('@Alexandra and @alex'), ['@Alexandra', '@alex']);
+  assert.deepEqual(found('(@Alexandra) @Alexander'), ['@Alexandra']);
+  assert.deepEqual(found('mail@bea.test @Bea, @Bea2 @bea'), ['@Bea', '@bea']);
+  assert.deepEqual(JSON.parse(JSON.stringify(pure.mentionAt('hi @Be', 6))), { start: 3, query: 'Be' });
+  assert.deepEqual(JSON.parse(JSON.stringify(pure.mentionAt('@', 1))), { start: 0, query: '' });
+  assert.equal(pure.mentionAt('mail@be', 7), null, 'an @ after a word character is not a mention');
+  assert.deepEqual(JSON.parse(JSON.stringify(pure.mentionAt('@Ada Lov', 8))), { start: 0, query: 'Ada Lov' }, 'a name may hold a space');
+  assert.equal(pure.mentionAt('@a\nb', 4), null, 'a line break ends it');
+  assert.equal(pure.mentionAt('@ x', 3), null, 'a space right after the @');
+  var people = [{ id: 'me', name: 'Max' }, { id: 'u1', name: 'Maya' }, { id: 'u2', name: 'Ada Max' }, { id: 'u3', name: 'Bo' }];
+  assert.deepEqual(Array.from(pure.mentionMatches(people, 'ma', 'me').map(function (p) { return p.id; })), ['u1', 'u2'], 'not me, prefix first then word start');
+  assert.equal(pure.mentionMatches(people, '', 'me').length, 3);
+  assert.equal(pure.mentionMatches(people, '', 'me', 2).length, 2);
+  var many = [];
+  for (var i = 0; i < 9; i++) many.push({ id: 'p' + i, name: 'P' + i });
+  assert.equal(pure.mentionMatches(many, 'p', 'x').length, 6, 'default limit is 6');
+  assert.deepEqual(JSON.parse(JSON.stringify(pure.insertMention('hi @Be there', 3, 6, 'Bea'))), { text: 'hi @Bea  there', caret: 8 });
+});
+
+test('mention parsing matches on client and server', async function () {
+  var env = createEnv();
+  env.load('ak-chat-room.js');
+  var client = env.window.AppKit.chatRoom.pure;
+  var server = await import('../server/chat-room.ts');
+  var names = ['Alex', 'Alexandra', 'Ada Lovelace', 'Bea'];
+  ['@Alexandra and @alex', 'hi @Ada Lovelace!', 'mail@bea.test @Bea, @Bea2 @bea', '@@Alex @', '(@Alexandra) @Alexander'].forEach(function (text) {
+    assert.deepEqual(JSON.parse(JSON.stringify(client.findMentions(text, names))), server.findMentions(text, names), text);
+  });
+});
+
+test('chatRoom picker opens on @, filters, and shows a colour dot per member but not me', async function () {
+  var t = await setup({ opts: { members: PEOPLE } });
+  var pure = t.env.window.AppKit.chatRoom.pure;
+  var picker = t.q('.ak-room-mentions');
+  assert.equal(picker.getAttribute('role'), 'listbox');
+  assert.equal(picker.hasAttribute('hidden'), true);
+  typeAt(t, 'hi @');
+  assert.equal(picker.hasAttribute('hidden'), false);
+  assert.deepEqual(optionNames(t), ['Ann', 'Ben', 'Ada Lovelace']);
+  assert.equal(t.q('.ak-room-mention-option').getAttribute('role'), 'option');
+  assert.equal(t.all('.ak-room-mention-dot')[1].style['--mention'], pure.COLORS[2]);
+  typeAt(t, 'hi @a');
+  assert.deepEqual(optionNames(t), ['Ann', 'Ada Lovelace']);
+  typeAt(t, 'hi @zz');
+  assert.equal(picker.hasAttribute('hidden'), true);
+  typeAt(t, 'mail@a');
+  assert.equal(picker.hasAttribute('hidden'), true, 'no picker after a word character');
+});
+
+test('chatRoom picker: a click inserts "@Name " with the caret after it and keeps the focus', async function () {
+  var t = await setup({ opts: { members: PEOPLE } });
+  typeAt(t, 'hi @b there', 5);
+  var option = t.all('.ak-room-mention-option')[0];
+  var down = { prevented: 0, preventDefault: function () { this.prevented += 1; } };
+  option.dispatch('pointerdown', down);
+  option.dispatch('mousedown', down);
+  assert.equal(down.prevented, 2);
+  option.click();
+  var input = t.q('.ak-room-input');
+  assert.equal(input.value, 'hi @Ben  there');
+  assert.equal(input.selectionStart, 8);
+  assert.equal(t.q('.ak-room-mentions').hasAttribute('hidden'), true);
+  assert.equal(input.focused, true);
+  assert.equal(t.q('.ak-room-send').disabled, false);
+});
+
+test('chatRoom picker keys: arrows move, Enter and Tab select, Escape closes, Enter does not send', async function () {
+  var t = await setup({ opts: { members: PEOPLE } });
+  typeAt(t, '@');
+  assert.ok(t.all('.ak-room-mention-option')[0].classList.contains('is-active'));
+  key(t, 'ArrowDown');
+  assert.ok(t.all('.ak-room-mention-option')[1].classList.contains('is-active'));
+  key(t, 'ArrowUp');
+  key(t, 'ArrowUp');
+  assert.ok(t.all('.ak-room-mention-option')[2].classList.contains('is-active'), 'wraps up');
+  var enter = key(t, 'Enter');
+  assert.equal(enter.prevented, true);
+  assert.equal(t.q('.ak-room-input').value, '@Ada Lovelace ');
+  await settle();
+  assert.deepEqual(t.calls.send, [], 'Enter picked, it did not send');
+  typeAt(t, '@');
+  key(t, 'ArrowDown');
+  key(t, 'Tab');
+  assert.equal(t.q('.ak-room-input').value, '@Ben ');
+  typeAt(t, '@');
+  key(t, 'Escape');
+  assert.equal(t.q('.ak-room-mentions').hasAttribute('hidden'), true);
+  assert.equal(key(t, 'Enter').prevented, true, 'with the picker closed Enter sends');
+  await settle();
+  assert.equal(t.calls.send.length, 1);
+});
+
+test('chatRoom picker closes on blur, when the caret leaves the mention, and after a send', async function () {
+  var t = await setup({ opts: { members: PEOPLE } });
+  var input = t.q('.ak-room-input');
+  typeAt(t, 'hi @a');
+  input.dispatch('blur', {});
+  assert.equal(t.q('.ak-room-mentions').hasAttribute('hidden'), true);
+  typeAt(t, 'hi @a');
+  input.selectionStart = 2;
+  input.dispatch('keyup', { key: 'ArrowLeft' });
+  assert.equal(t.q('.ak-room-mentions').hasAttribute('hidden'), true, 'caret before the @');
+  typeAt(t, 'hi @a');
+  t.submit();
+  assert.equal(t.q('.ak-room-mentions').hasAttribute('hidden'), true);
+  assert.equal(t.all('.ak-room-mention-option').length, 0);
+});
+
+test('chatRoom picker: on touch Enter still breaks the line', async function () {
+  var t = await setup({ opts: { members: PEOPLE } });
+  t.env.setMedia('(hover: none) and (pointer: coarse)', true);
+  typeAt(t, '@');
+  var enter = key(t, 'Enter');
+  assert.equal(enter.prevented, false);
+  assert.equal(t.q('.ak-room-input').value, '@');
+});
+
+test('chatRoom without members never opens a picker', async function () {
+  var t = await setup();
+  typeAt(t, 'hi @');
+  assert.equal(t.q('.ak-room-mentions').hasAttribute('hidden'), true);
+  assert.equal(key(t, 'Enter').prevented, true);
+});
+
+test('chatRoom wraps @Name of a member in a span with that member colour, and is-me for me', async function () {
+  var t = await setup({
+    messages: [msg('a', 'u1', 'Ann', 'hey @ben and @Ada Lovelace, ask @Me. @Nobody mail@ben.test')],
+    opts: { members: PEOPLE }
+  });
+  var pure = t.env.window.AppKit.chatRoom.pure;
+  var spans = t.all('.ak-room-mention');
+  assert.deepEqual(spans.map(function (s) { return s.textContent; }), ['@ben', '@Ada Lovelace', '@Me']);
+  assert.equal(spans[0].style['--mention'], pure.COLORS[2]);
+  assert.equal(spans[1].style['--mention'], pure.COLORS[3]);
+  assert.equal(spans[2].style['--mention'], pure.COLORS[0]);
+  assert.deepEqual(spans.map(function (s) { return s.classList.contains('is-me'); }), [false, false, true]);
+  assert.equal(t.q('.ak-room-text').textContent, 'hey @ben and @Ada Lovelace, ask @Me. @Nobody mail@ben.test');
+});
+
+test('chatRoom keeps links working next to a mention and does not touch link text', async function () {
+  var t = await setup({
+    links: true,
+    messages: [msg('a', 'u1', 'Ann', '@Ben see https://example.com/@Ben ok')],
+    opts: { members: PEOPLE }
+  });
+  var links = t.q('.ak-room-text').querySelectorAll('a');
+  assert.equal(links.length, 1);
+  assert.equal(links[0].textContent, 'https://example.com/@Ben');
+  var spans = t.all('.ak-room-mention');
+  assert.equal(spans.length, 1);
+  assert.equal(spans[0].textContent, '@Ben');
+  assert.equal(t.q('.ak-room-text').textContent, '@Ben see https://example.com/@Ben ok');
+});
+
+test('chatRoom mention text is never markup, even for a name with < in it', async function () {
+  var odd = [{ id: 'me', name: 'Me' }, { id: 'u9', name: '<b>x' }];
+  var t = await setup({ messages: [msg('a', 'u1', 'Ann', 'hi @<b>x <img src=x>')], opts: { members: odd } });
+  var span = t.q('.ak-room-mention');
+  assert.equal(span.textContent, '@<b>x');
+  assert.equal(span.children.length, 0);
+  assert.equal(t.q('.ak-room-text').textContent, 'hi @<b>x <img src=x>');
+  assert.equal(t.q('.ak-room-text').querySelectorAll('b, img').length, 0);
+});
+
+test('chatRoom members as a function are read on every render, so a new member shows up', async function () {
+  var list = [{ id: 'me', name: 'Me' }, { id: 'u1', name: 'Ann' }];
+  var t = await setup({ messages: [msg('a', 'u1', 'Ann', 'hi @Cy')], opts: { members: function () { return list; } } });
+  assert.equal(t.all('.ak-room-mention').length, 0);
+  list = list.concat([{ id: 'u5', name: 'Cy' }]);
+  await t.room.refresh();
+  var spans = t.all('.ak-room-mention');
+  assert.equal(spans.length, 1);
+  assert.equal(spans[0].style['--mention'], t.env.window.AppKit.chatRoom.pure.COLORS[2]);
 });
