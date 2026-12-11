@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>app-kit chat room demo</title>
+<meta name="color-scheme" content="dark light">
+<link rel="stylesheet" href="../../frontend/ak-tokens.css">
+<link rel="stylesheet" href="../../frontend/ak-components.css">
+<link rel="stylesheet" href="../../frontend/app-kit.css">
+<link rel="stylesheet" href="../../frontend/ak-chat-room.css">
+<style>
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    max-width: var(--ak-phone);
+    margin: 0 auto;
+    background: var(--ak-bg);
+    color: var(--ak-text);
+    font-family: var(--ak-font);
+  }
+  .demo-bar {
+    flex: none;
+    padding: calc(var(--ak-s3) + var(--ak-safe-top)) var(--ak-s4) var(--ak-s3);
+    border-bottom: 1px solid var(--ak-hairline);
+    background: var(--ak-surface);
+    font-size: var(--ak-fs-xl);
+    font-weight: var(--ak-fw-bold);
+    text-align: center;
+  }
+  #room { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+</style>
+<script>
+  // ?scheme=dark or ?scheme=light forces a scheme (see the top of ak-tokens.css). Without it the phone decides.
+  (function () {
+    var m = /[?&]scheme=(dark|light)\b/.exec(location.search);
+    if (m) { document.documentElement.setAttribute('data-ak-scheme', m[1]); }
+  })();
+</script>
+</head>
+<body>
+<div class="demo-bar">Trip crew</div>
+<div id="room"></div>
+
+<script src="../../frontend/ak-dom.js"></script>
+<script src="../../frontend/ak-toast.js"></script>
+<script src="../../frontend/ak-chat-links.js"></script>
+<script src="../../frontend/ak-chat-room.js"></script>
+<script>
+  // An in-memory "server". Hold a message (or use the smiley on desktop) to react, reply or copy.
+  var ME = 'u-me';
+  var NOW = Date.now();
+  var MIN = 60000;
+  var DAY = 24 * 60 * MIN;
+  var QUICK = AppKit.chatRoom.pure.REACTIONS;
+  var seq = 0;
+
+  function row(id, userId, userName, body, at, extra) {
+    return Object.assign({ id: id, userId: userId, userName: userName, body: body, createdAt: at, reactions: [], replyTo: null }, extra || {});
+  }
+  var rows = [
+    row('m1', 'u-ana', 'Ana', 'Anyone up for the lake on Saturday?', NOW - 2 * DAY),
+    row('m2', 'u-ben', 'Ben', 'Count me in.', NOW - 2 * DAY + 3 * MIN),
+    row('m3', 'u-ana', 'Ana', 'I can drive.', NOW - 40 * MIN),
+    row('m4', 'u-ana', 'Ana', 'Leaving at 9, route: https://example.com/lake', NOW - 39 * MIN),
+    row('m5', ME, 'Me', 'Yes! What time?', NOW - 30 * MIN, { replyTo: { id: 'm1', userId: 'u-ana', name: 'Ana', snippet: 'Anyone up for the lake on Saturday?', deleted: false } }),
+    row('m6', 'u-ben', 'Ben', 'Great. <b>Not bold</b>, just text.', NOW - 10 * MIN)
+  ];
+  rows[2].reactions = [{ emoji: QUICK[0], count: 2, mine: false }, { emoji: QUICK[5], count: 1, mine: true }];
+
+  function find(id) { return rows.filter(function (r) { return r.id === id; })[0]; }
+  function later(value) { return new Promise(function (resolve) { setTimeout(function () { resolve(value); }, 200); }); }
+
+  AppKit.chatRoom.mount(document.getElementById('room'), {
+    meId: ME,
+    poll: false,
+    load: function () { return Promise.resolve({ messages: rows.map(function (r) { return Object.assign({}, r); }) }); },
+    send: function (text, extra) {
+      seq += 1;
+      var quote = null;
+      if (extra && extra.replyTo) {
+        var original = find(extra.replyTo);
+        quote = { id: original.id, userId: original.userId, name: original.userName, snippet: AppKit.chatRoom.pure.snippet(original.body), deleted: false };
+      }
+      var saved = row('srv-' + seq, ME, 'Me', text, Date.now(), { replyTo: quote });
+      rows.push(saved);
+      return later(saved);
+    },
+    react: function (id, emoji, on) {
+      var message = find(id);
+      var next = AppKit.chatRoom.pure.toggleReaction(message.reactions, emoji);
+      message.reactions = next;
+      return later({ reactions: next });
+    },
+    edit: function (id, text) {
+      var message = find(id);
+      message.body = text;
+      message.editedAt = Date.now();
+      return later({ body: text, editedAt: message.editedAt });
+    },
+    remove: function (id) {
+      var message = find(id);
+      message.deleted = true;
+      message.body = '';
+      message.reactions = [];
+      return later();
+    },
+    markRead: function () { return Promise.resolve(); }
+  });
+</script>
+</body>
+</html>
