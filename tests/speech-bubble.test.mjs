@@ -51,6 +51,36 @@ test('speechBubble: a tap calls onTap, then hides', function () {
   assert.equal(bubbles(t).length, 0);
 });
 
+test('speechBubble is reachable with Tab (tabindex 0)', function () {
+  var t = setup();
+  t.api.show(t.anchor, { text: 'hi' });
+  assert.equal(bubbles(t)[0].getAttribute('tabindex'), '0');
+});
+
+test('speechBubble: Enter and Space act like a tap, Space prevents scrolling', function () {
+  ['Enter', ' '].forEach(function (key) {
+    var t = setup();
+    var taps = 0;
+    var prevented = false;
+    t.api.show(t.anchor, { text: 'hi', onTap: function () { taps++; } });
+    bubbles(t)[0].dispatch('keydown', { key: key, preventDefault: function () { prevented = true; } });
+    assert.equal(taps, 1);
+    assert.equal(bubbles(t).length, 0);
+    assert.equal(prevented, key === ' ');
+  });
+});
+
+test('speechBubble: other keys are ignored', function () {
+  var t = setup();
+  var taps = 0;
+  t.api.show(t.anchor, { text: 'hi', onTap: function () { taps++; } });
+  ['a', 'Tab', 'Escape', 'ArrowDown'].forEach(function (key) {
+    bubbles(t)[0].dispatch('keydown', { key: key, preventDefault: function () {} });
+  });
+  assert.equal(taps, 0);
+  assert.equal(bubbles(t).length, 1);
+});
+
 test('speechBubble hides by itself after 6000 ms by default, or after hideAfterMs', function () {
   var t = setup();
   t.api.show(t.anchor, { text: 'hi' });

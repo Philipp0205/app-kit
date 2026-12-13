@@ -17,6 +17,10 @@
   z-index: 2;
   cursor: pointer;
 }
+.ak-speech-bubble:focus-visible {
+  outline: 2px solid var(--ak-accent-2);
+  outline-offset: 2px;
+}
 @media (prefers-reduced-motion: no-preference) {
   .ak-speech-bubble { animation: ak-speech-bubble-pop 220ms ease-out; transform-origin: 0 100%; }
 }

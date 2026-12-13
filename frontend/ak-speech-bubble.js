@@ -72,6 +72,7 @@
     node.className = 'ak-speech-bubble';
     node.setAttribute('role', 'status');
     node.setAttribute('aria-live', 'polite');
+    node.setAttribute('tabindex', '0');
     if (opts.label) node.setAttribute('aria-label', opts.label);
     node.textContent = opts.text;
     return node;
@@ -82,9 +83,15 @@
     opts = opts || {};
     hide();
     var bubble = { node: build(opts), timer: 0 };
-    bubble.node.addEventListener('click', function () {
+    function tap() {
       if (opts.onTap) opts.onTap();
       if (current === bubble) hide();
+    }
+    bubble.node.addEventListener('click', tap);
+    bubble.node.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+      if (e.key !== 'Enter' && e.preventDefault) e.preventDefault();
+      tap();
     });
     place(bubble.node, anchor);
     current = bubble;

@@ -1,4 +1,4 @@
-# app-kit speech bubble, 0.11.0
+# app-kit speech bubble, 0.10.0
 
 Files: `frontend/ak-speech-bubble.js` and `frontend/ak-speech-bubble.css` (`AppKit.speechBubble`). Demo: `demo/mascot/index.html`.
 
@@ -20,11 +20,13 @@ Plain ES5, no build step, adds only `window.AppKit.speechBubble`.
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `text` | none | The words, set as text, never markup. |
-| `onTap` | none | Called when the bubble is tapped, then the bubble hides. |
+| `onTap` | none | Called when the bubble is tapped or activated with Enter or Space, then the bubble hides. |
 | `hideAfterMs` | `6000` | The bubble hides itself after this time. |
 | `label` | none | An `aria-label` for the bubble, if the app wants one. |
 
 `AppKit.speechBubble.hide()` hides the current bubble. A `hide` from an older bubble does nothing once it was replaced.
+
+Keyboard: the bubble has `tabindex="0"`, so Tab reaches it. Enter and Space do what a tap does (`onTap`, then hide); Space does not scroll the page; other keys are ignored. Focus shows a ring in `--ak-accent-2`. It keeps `role="status"` and `aria-live="polite"`.
 
 The CSS uses the kit tokens and has the speech-bubble corner (bottom left) toward the anchor. The 220 ms pop animation runs only under `prefers-reduced-motion: no-preference`.
 
