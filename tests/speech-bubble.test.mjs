@@ -21,6 +21,10 @@ function bubbles(t) {
   return t.parent.querySelectorAll('.ak-speech-bubble');
 }
 
+function button(t) {
+  return t.parent.querySelectorAll('.ak-speech-bubble-text')[0];
+}
+
 test('speechBubble.show places one polite status bubble beside the anchor', function () {
   var t = setup();
   t.api.show(t.anchor, { text: 'Two requests', label: 'Helper says' });
@@ -31,6 +35,8 @@ test('speechBubble.show places one polite status bubble beside the anchor', func
   assert.equal(list[0].getAttribute('aria-live'), 'polite');
   assert.equal(list[0].getAttribute('aria-label'), 'Helper says');
   assert.equal(list[0].textContent, 'Two requests');
+  assert.equal(list[0].getAttribute('tabindex'), null);
+  assert.equal(list[0].children.length, 1);
   assert.equal(list[0].style.left, '114px');
   assert.equal(list[0].style.top, '4px');
 });
@@ -38,45 +44,29 @@ test('speechBubble.show places one polite status bubble beside the anchor', func
 test('speechBubble text is set as text, not markup', function () {
   var t = setup();
   t.api.show(t.anchor, { text: '<b>hi</b>' });
-  assert.equal(bubbles(t)[0].textContent, '<b>hi</b>');
-  assert.equal(bubbles(t)[0].children.length, 0);
+  assert.equal(button(t).textContent, '<b>hi</b>');
+  assert.equal(button(t).children.length, 0);
 });
 
-test('speechBubble: a tap calls onTap, then hides', function () {
+test('speechBubble: a tap on the button calls onTap, then hides', function () {
   var t = setup();
   var log = [];
   t.api.show(t.anchor, { text: 'hi', onTap: function () { log.push(bubbles(t).length); } });
-  bubbles(t)[0].click();
+  button(t).click();
   assert.deepEqual(log, [1], 'onTap runs while the bubble is still there');
   assert.equal(bubbles(t).length, 0);
 });
 
-test('speechBubble is reachable with Tab (tabindex 0)', function () {
-  var t = setup();
-  t.api.show(t.anchor, { text: 'hi' });
-  assert.equal(bubbles(t)[0].getAttribute('tabindex'), '0');
-});
-
-test('speechBubble: Enter and Space act like a tap, Space prevents scrolling', function () {
-  ['Enter', ' '].forEach(function (key) {
-    var t = setup();
-    var taps = 0;
-    var prevented = false;
-    t.api.show(t.anchor, { text: 'hi', onTap: function () { taps++; } });
-    bubbles(t)[0].dispatch('keydown', { key: key, preventDefault: function () { prevented = true; } });
-    assert.equal(taps, 1);
-    assert.equal(bubbles(t).length, 0);
-    assert.equal(prevented, key === ' ');
-  });
-});
-
-test('speechBubble: other keys are ignored', function () {
+test('speechBubble holds a real button, and the live region itself has no click or key handler', function () {
   var t = setup();
   var taps = 0;
   t.api.show(t.anchor, { text: 'hi', onTap: function () { taps++; } });
-  ['a', 'Tab', 'Escape', 'ArrowDown'].forEach(function (key) {
-    bubbles(t)[0].dispatch('keydown', { key: key, preventDefault: function () {} });
-  });
+  var b = button(t);
+  assert.equal(b.tagName.toLowerCase(), 'button');
+  assert.equal(b.getAttribute('type'), 'button');
+  assert.equal(b.className, 'ak-speech-bubble-text');
+  bubbles(t)[0].click();
+  bubbles(t)[0].dispatch('keydown', { key: 'Enter', preventDefault: function () {} });
   assert.equal(taps, 0);
   assert.equal(bubbles(t).length, 1);
 });

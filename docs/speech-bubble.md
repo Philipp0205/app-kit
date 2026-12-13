@@ -15,18 +15,18 @@ Plain ES5, no build step, adds only `window.AppKit.speechBubble`.
 
 ## API
 
-`show(anchor, opts)` places one `div.ak-speech-bubble` (`role="status"`, `aria-live="polite"`) inside the anchor's `offsetParent`, absolutely positioned to the right of the anchor, and returns `{ hide }`. A bubble already on screen is replaced. The `offsetParent` needs `position: relative` (or any non-static position).
+`show(anchor, opts)` places one `div.ak-speech-bubble` (`role="status"`, `aria-live="polite"`) holding one `button.ak-speech-bubble-text` inside the anchor's `offsetParent`, absolutely positioned to the right of the anchor, and returns `{ hide }`. A bubble already on screen is replaced. The `offsetParent` needs `position: relative` (or any non-static position).
 
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `text` | none | The words, set as text, never markup. |
-| `onTap` | none | Called when the bubble is tapped or activated with Enter or Space, then the bubble hides. |
+| `onTap` | none | Called when the button is clicked (tap, Enter or Space), then the bubble hides. |
 | `hideAfterMs` | `6000` | The bubble hides itself after this time. |
 | `label` | none | An `aria-label` for the bubble, if the app wants one. |
 
 `AppKit.speechBubble.hide()` hides the current bubble. A `hide` from an older bubble does nothing once it was replaced.
 
-Keyboard: the bubble has `tabindex="0"`, so Tab reaches it. Enter and Space do what a tap does (`onTap`, then hide); Space does not scroll the page; other keys are ignored. Focus shows a ring in `--ak-accent-2`. It keeps `role="status"` and `aria-live="polite"`.
+Keyboard: the text is a real `<button type="button" class="ak-speech-bubble-text">`, so Tab reaches it and the browser turns Enter and Space into a click (`onTap`, then hide). The outer div is only the live region: not focusable, no handlers. Focus shows a ring in `--ak-accent-2` on the button.
 
 The CSS uses the kit tokens and has the speech-bubble corner (bottom left) toward the anchor. The 220 ms pop animation runs only under `prefers-reduced-motion: no-preference`.
 

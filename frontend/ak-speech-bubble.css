@@ -15,9 +15,21 @@
   line-height: 1.25;
   overflow-wrap: anywhere;
   z-index: 2;
+}
+.ak-speech-bubble-text {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
-.ak-speech-bubble:focus-visible {
+.ak-speech-bubble-text:focus-visible {
   outline: 2px solid var(--ak-accent-2);
   outline-offset: 2px;
 }

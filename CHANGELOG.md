@@ -6,7 +6,7 @@ Minor and additive: the chat room, the mascot and the offline modules, staged an
 
 ### Speech bubble
 
-- `frontend/ak-speech-bubble.js` and `frontend/ak-speech-bubble.css` (new): `AppKit.speechBubble.show(anchor, { text, onTap?, hideAfterMs?, label? })` returns `{ hide }`, plus `AppKit.speechBubble.hide()`. A floating bubble beside the anchor (mascot), inside its `offsetParent`, one at a time, hides after 6000 ms by default. `AppKit.speechBubble.pure` (`localDay`, `readShown`, `canShowToday`, `nextShown`) holds the "at most N shows per local day" rules. Adopted from Spontaco's taco bubble, without its copy.
+- `frontend/ak-speech-bubble.js` and `frontend/ak-speech-bubble.css` (new): `AppKit.speechBubble.show(anchor, { text, onTap?, hideAfterMs?, label? })` returns `{ hide }`, plus `AppKit.speechBubble.hide()`. A floating bubble beside the anchor (mascot), inside its `offsetParent`, one at a time, hides after 6000 ms by default. `AppKit.speechBubble.pure` (`localDay`, `readShown`, `canShowToday`, `nextShown`) holds the "at most N shows per local day" rules. Adopted from Spontaco's taco bubble, without its copy. Keyboard: the bubble has `tabindex="0"`, Enter and Space act like a tap, and focus shows a ring.
 - Docs: `docs/speech-bubble.md`, `README.md`. The mascot demo has a button that shows the bubble.
 - Tests: `tests/speech-bubble.test.mjs`.
 

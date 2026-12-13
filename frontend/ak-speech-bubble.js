@@ -72,26 +72,24 @@
     node.className = 'ak-speech-bubble';
     node.setAttribute('role', 'status');
     node.setAttribute('aria-live', 'polite');
-    node.setAttribute('tabindex', '0');
     if (opts.label) node.setAttribute('aria-label', opts.label);
-    node.textContent = opts.text;
-    return node;
+    var button = document.createElement('button');
+    button.setAttribute('type', 'button');
+    button.className = 'ak-speech-bubble-text';
+    button.textContent = opts.text;
+    node.appendChild(button);
+    return { node: node, button: button };
   }
 
   /** Shows one bubble beside the anchor, replacing any other. Returns { hide }. */
   function show(anchor, opts) {
     opts = opts || {};
     hide();
-    var bubble = { node: build(opts), timer: 0 };
-    function tap() {
+    var built = build(opts);
+    var bubble = { node: built.node, timer: 0 };
+    built.button.addEventListener('click', function () {
       if (opts.onTap) opts.onTap();
       if (current === bubble) hide();
-    }
-    bubble.node.addEventListener('click', tap);
-    bubble.node.addEventListener('keydown', function (e) {
-      if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
-      if (e.key !== 'Enter' && e.preventDefault) e.preventDefault();
-      tap();
     });
     place(bubble.node, anchor);
     current = bubble;
