@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.0 (unreleased)
+
+Minor and additive. Nothing is breaking. `AppKit.mascot` and its `say()` are unchanged.
+
+- `frontend/ak-speech-bubble.js` and `frontend/ak-speech-bubble.css` (new): `AppKit.speechBubble.show(anchor, { text, onTap?, hideAfterMs?, label? })` returns `{ hide }`, plus `AppKit.speechBubble.hide()`. A floating bubble beside the anchor (mascot), inside its `offsetParent`, one at a time, hides after 6000 ms by default. `AppKit.speechBubble.pure` (`localDay`, `readShown`, `canShowToday`, `nextShown`) holds the "at most N shows per local day" rules. Adopted from Spontaco's taco bubble, without its copy.
+- Docs: `docs/speech-bubble.md`, `README.md`. The mascot demo has a button that shows the bubble.
+- Tests: `tests/speech-bubble.test.mjs`.
+
 ## 0.10.0 (unreleased)
 
 Minor and additive: the chat room, the mascot and the offline modules, staged and tested in Boxophil. Nothing is breaking. `AppKit.chat` (`ak-chat.js`) and `server/chat.ts` are unchanged. The kit owns no routes, no schema and no art: the app wires its own routes, storage and permission checks, and brings its own mascot SVG.
