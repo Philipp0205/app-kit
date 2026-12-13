@@ -4,6 +4,12 @@
 
 Minor and additive: the chat room, the mascot and the offline modules, staged and tested in Boxophil. Nothing is breaking. `AppKit.chat` (`ak-chat.js`) and `server/chat.ts` are unchanged. The kit owns no routes, no schema and no art: the app wires its own routes, storage and permission checks, and brings its own mascot SVG.
 
+### Speech bubble
+
+- `frontend/ak-speech-bubble.js` and `frontend/ak-speech-bubble.css` (new): `AppKit.speechBubble.show(anchor, { text, onTap?, hideAfterMs?, label? })` returns `{ hide }`, plus `AppKit.speechBubble.hide()`. A floating bubble beside the anchor (mascot), inside its `offsetParent`, one at a time, hides after 6000 ms by default. `AppKit.speechBubble.pure` (`localDay`, `readShown`, `canShowToday`, `nextShown`) holds the "at most N shows per local day" rules. Adopted from Spontaco's taco bubble, without its copy. Keyboard: the bubble has `tabindex="0"`, Enter and Space act like a tap, and focus shows a ring.
+- Docs: `docs/speech-bubble.md`, `README.md`. The mascot demo has a button that shows the bubble.
+- Tests: `tests/speech-bubble.test.mjs`.
+
 ### Chat room
 
 - `frontend/ak-chat-room.js` and `frontend/ak-chat-room.css` (new): `AppKit.chatRoom.mount(el, { meId, load, send, react?, edit?, remove?, markRead?, poll?, pollMs?, maxLength?, formatTime?, copy? })` returns `{ refresh, destroy }`, and `AppKit.chatRoom.pure` (`REACTIONS`, `COLORS`, `colorFor`, `dayKey`, `dayLabel`, `needsDayLine`, `isGrouped`, `toggleReaction`, `snippet`, `swipeReady`, `movedTooFar`, `enterSends`). Rows with a coloured bar and name, grouping, day lines, seven quick reactions (long press or hover button, pills that toggle), swipe or button reply with a quote, edit, delete, copy, pending and failed messages with retry. English default copy, every string overridable through `copy`. Kit tokens only (`--ak-*`). Text is set with `textContent` (links through `AppKit.chatLinks` when loaded).

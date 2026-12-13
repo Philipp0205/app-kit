@@ -47,6 +47,7 @@ Apps pin a released git tag, not a branch tip.
 | `ak-photo.js` | `AppKit.photo.shrink(file, opts)` (phone photo to a small WebP or JPEG blob) and `AppKit.photo.fitEdge`. Guide: `docs/images.md`. |
 | `ak-chat-room.js`, `ak-chat-room.css` | `AppKit.chatRoom.mount` (a group chat with reactions, replies, edit and delete) and `AppKit.chatRoom.pure`. Guide: `docs/chat-room.md`. |
 | `ak-mascot.js`, `ak-mascot.css` | `AppKit.mascot.mount(button, { art })` (a mascot with moods and a speech bubble: `setMood`, `say`, `destroy`) and `AppKit.mascot.pure`. You bring the art. Guide: `docs/mascot.md`. |
+| `ak-speech-bubble.js`, `ak-speech-bubble.css` | `AppKit.speechBubble.show(anchor, { text, onTap })`, a floating bubble beside the mascot, and `AppKit.speechBubble.pure` (the per-day cap helpers). Guide: `docs/speech-bubble.md`. |
 | `ak-offline.js` | `AppKit.offline`: `store` (IndexedDB key-value, never throws), `memoryStore`, `net` (online state) and `outbox` (writes kept in order, idempotency keys, retries, conflicts), plus `AppKit.offline.pure`. No routes, no server part. Guide: `docs/offline.md`. |
 | `ak-offline-status.js`, `ak-offline-status.css` | `AppKit.offlineStatus.mount({ outbox, net })`: a calm pill with the offline state and the number of changes waiting to sync. Guide: `docs/offline.md`. |
 

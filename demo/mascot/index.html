@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="../../frontend/ak-components.css">
 <link rel="stylesheet" href="../../frontend/app-kit.css">
 <link rel="stylesheet" href="../../frontend/ak-mascot.css">
+<link rel="stylesheet" href="../../frontend/ak-speech-bubble.css">
 <style>
   body {
     max-width: var(--ak-phone);
@@ -19,7 +20,7 @@
     font-family: var(--ak-font);
   }
   h1 { margin: 0 0 var(--ak-s3); font-size: var(--ak-fs-xl); }
-  .talk { display: flex; align-items: center; gap: 12px; margin: var(--ak-s4) 0; }
+  .talk { position: relative; display: flex; align-items: center; gap: 12px; margin: var(--ak-s4) 0; }
   .controls { display: flex; flex-wrap: wrap; gap: 8px; margin: var(--ak-s4) 0; }
   .controls button, .controls label { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border: 1px solid var(--ak-hairline); border-radius: 12px; background: var(--ak-surface); color: var(--ak-text); font: inherit; }
   output { display: block; color: var(--ak-muted); }
@@ -42,11 +43,13 @@
   <button type="button" data-mood="sleepy">sleepy</button>
   <button type="button" data-mood="sad">sad</button>
   <button type="button" id="say">say something</button>
+  <button type="button" id="float">floating bubble</button>
   <label><input type="checkbox" id="still"> reduced motion</label>
 </div>
 <output id="log">-</output>
 
 <script src="../../frontend/ak-mascot.js"></script>
+<script src="../../frontend/ak-speech-bubble.js"></script>
 <script>
   // A neutral art: a round face. The face layers carry the class ak-m plus their own class (docs/mascot.md).
   var ART =
@@ -94,6 +97,12 @@
     b.addEventListener('click', function () { mascot.setMood(b.getAttribute('data-mood')); });
   });
   document.getElementById('say').addEventListener('click', say);
+  document.getElementById('float').addEventListener('click', function () {
+    AppKit.speechBubble.show(document.getElementById('mascot'), {
+      text: 'Someone asked for a ladder',
+      onTap: function () { log.textContent = 'tapped the floating bubble'; }
+    });
+  });
   mountMascot(false);
 </script>
 </body>
